@@ -1,7 +1,9 @@
 package com.risanggalih.senyap.ui
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -274,16 +276,52 @@ fun SenyapScreen(
                                     indication = null
                                 ) {
                                     val manager = AppWidgetManager.getInstance(context)
-                                    if (manager.isRequestPinAppWidgetSupported) {
-                                        val provider = ComponentName(
+                                    val provider = ComponentName(
+                                        context,
+                                        SenyapWidgetProvider::class.java
+                                    )
+                                    val existingIds = manager.getAppWidgetIds(provider)
+                                    if (existingIds.isNotEmpty()) {
+                                        Toast.makeText(
+                                            context,
+                                            "Widget Senyap sudah terpasang (${existingIds.size} aktif)",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else if (manager.isRequestPinAppWidgetSupported) {
+                                        val callbackIntent = Intent(
                                             context,
                                             SenyapWidgetProvider::class.java
+                                        ).apply {
+                                            action = SenyapWidgetProvider.ACTION_WIDGET_PINNED
+                                        }
+                                        val successCallback = PendingIntent.getBroadcast(
+                                            context,
+                                            201,
+                                            callbackIntent,
+                                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                                         )
-                                        manager.requestPinAppWidget(provider, null, null)
+                                        val requested = manager.requestPinAppWidget(
+                                            provider,
+                                            null,
+                                            successCallback
+                                        )
+                                        if (requested) {
+                                            Toast.makeText(
+                                                context,
+                                                "Konfirmasi pemasangan widget di layar utama",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "Tambahkan widget Senyap dari menu Widget layar utama",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
                                     } else {
                                         Toast.makeText(
                                             context,
-                                            "Tambahkan widget Senyap dari layar utama",
+                                            "Tambahkan widget Senyap dari menu Widget layar utama",
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }

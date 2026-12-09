@@ -70,8 +70,10 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.media.RINGER_MODE_CHANGED" />
                 <action android:name="com.risanggalih.senyap.ACTION_WIDGET_TOGGLE_SILENT" />
+                <action android:name="com.risanggalih.senyap.ACTION_WIDGET_SET_SILENT" />
                 <action android:name="com.risanggalih.senyap.ACTION_WIDGET_SET_VIBRATE" />
                 <action android:name="com.risanggalih.senyap.ACTION_WIDGET_SET_NORMAL" />
+                <action android:name="com.risanggalih.senyap.ACTION_WIDGET_PINNED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

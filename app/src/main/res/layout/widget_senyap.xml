@@ -14,51 +14,29 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:paddingEnd="10dp">
 
-        <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/widget_icon_orb">
-
-            <ImageView
-                android:id="@+id/widget_status_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_volume_up" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/widget_status_title"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:fontFamily="sans-serif-medium"
+            android:text="Bunyi"
+            android:textColor="#10B981"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/widget_status_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Bunyi"
-                android:textColor="#F8FAFC"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Tidak ada jadwal aktif"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Tidak ada jadwal aktif"
+            android:textColor="#CBD5E1"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -67,35 +45,58 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_btn_vibrate"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
+        <FrameLayout
+            android:id="@+id/widget_btn_sound"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/widget_btn_secondary"
+            android:background="@drawable/widget_icon_btn_active_sound"
             android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="13dp"
-            android:text="Getar"
-            android:textColor="#F8FAFC"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:contentDescription="Bunyi"
+            android:focusable="true">
 
-        <TextView
-            android:id="@+id/widget_btn_primary"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/widget_btn_silent"
+            <ImageView
+                android:id="@+id/widget_icon_sound"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_volume_up" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_btn_vibrate"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_icon_btn_idle"
             android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="76dp"
-            android:paddingHorizontal="14dp"
-            android:text="Silent"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:contentDescription="Getar"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/widget_icon_vibrate"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_vibration" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_btn_silent"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/widget_icon_btn_idle"
+            android:clickable="true"
+            android:contentDescription="Senyap"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/widget_icon_silent"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_volume_off" />
+        </FrameLayout>
     </LinearLayout>
 
 </LinearLayout>
