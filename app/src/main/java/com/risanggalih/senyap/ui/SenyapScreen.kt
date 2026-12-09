@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +61,9 @@ import com.risanggalih.senyap.model.RingerTarget
 import com.risanggalih.senyap.model.ScheduleActionType
 import com.risanggalih.senyap.model.SilentSchedule
 import com.risanggalih.senyap.scheduler.ScheduleTimeCalculator
-import com.risanggalih.senyap.ui.theme.CanvasObsidian
+import com.risanggalih.senyap.ui.theme.AmbientBackdropBrush
+import com.risanggalih.senyap.ui.theme.GlassBorderBrush
+import com.risanggalih.senyap.ui.theme.GlassPanelBrush
 import com.risanggalih.senyap.ui.theme.Hairline
 import com.risanggalih.senyap.ui.theme.HairlineStrong
 import com.risanggalih.senyap.ui.theme.InkMuted
@@ -68,12 +72,18 @@ import com.risanggalih.senyap.ui.theme.InkSecondary
 import com.risanggalih.senyap.ui.theme.SemanticSound
 import com.risanggalih.senyap.ui.theme.SemanticVibrate
 import com.risanggalih.senyap.ui.theme.SignalVermilion
-import com.risanggalih.senyap.ui.theme.SurfaceElevated
 import com.risanggalih.senyap.ui.theme.SurfaceSubtle
 import com.risanggalih.senyap.widget.SenyapWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private fun Modifier.glassSurface(
+    shape: Shape = RoundedCornerShape(16.dp)
+): Modifier = this
+    .clip(shape)
+    .background(GlassPanelBrush)
+    .border(BorderStroke(1.dp, GlassBorderBrush), shape)
 
 @Composable
 fun SenyapScreen(
@@ -102,18 +112,44 @@ fun SenyapScreen(
         ScheduleTimeCalculator.nextEventSummary(schedules, System.currentTimeMillis())
     }
 
-    Scaffold(
-        containerColor = CanvasObsidian,
-        topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(CanvasObsidian)
-                    .statusBarsPadding()
-            ) {
+    val ambientTint by animateColorAsState(
+        targetValue = when (currentMode) {
+            RingerTarget.SILENT -> SignalVermilion
+            RingerTarget.VIBRATE -> SemanticVibrate
+            RingerTarget.NORMAL -> SemanticSound
+        },
+        animationSpec = tween(400),
+        label = "ambientTint"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AmbientBackdropBrush)
+    ) {
+        // Subtle diffused ambient wash behind the frosted glass panels
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            ambientTint.copy(alpha = 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(300f, 380f),
+                        radius = 780f
+                    )
+                )
+        )
+
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .statusBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -122,7 +158,7 @@ fun SenyapScreen(
                         text = "SENYAP",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 13.sp,
-                        letterSpacing = 2.4.sp,
+                        letterSpacing = 2.6.sp,
                         color = InkPrimary
                     )
                     Text(
@@ -131,7 +167,7 @@ fun SenyapScreen(
                         fontWeight = FontWeight.Medium,
                         color = SignalVermilion,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable {
                                 val manager = AppWidgetManager.getInstance(context)
                                 if (manager.isRequestPinAppWidgetSupported) {
@@ -148,128 +184,131 @@ fun SenyapScreen(
                                     ).show()
                                 }
                             }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
-                HorizontalDivider(thickness = 1.dp, color = Hairline)
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    editingSchedule = null
-                    showEditor = true
-                },
-                shape = RoundedCornerShape(12.dp),
-                containerColor = SignalVermilion,
-                contentColor = Color.White,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp
-                )
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Tambah Jadwal")
-            }
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 96.dp)
-        ) {
-            if (!hasDndPermission || !canExactAlarm) {
-                item {
-                    PermissionStrip(
-                        hasDndPermission = hasDndPermission,
-                        canExactAlarm = canExactAlarm,
-                        onRequestDnd = onRequestDndPermission,
-                        onRequestExactAlarm = onRequestExactAlarmPermission
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        editingSchedule = null
+                        showEditor = true
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    containerColor = SignalVermilion,
+                    contentColor = Color.White,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
                     )
-                    HorizontalDivider(thickness = 1.dp, color = Hairline)
-                }
-            }
-
-            item {
-                AcousticControlSection(
-                    currentMode = currentMode,
-                    nextSummary = nextSummary,
-                    quickTimerEndMillis = quickTimerEndMillis,
-                    onSelectMode = onSelectMode,
-                    onStartQuickTimer = onStartQuickTimer,
-                    onCancelQuickTimer = onCancelQuickTimer
-                )
-                HorizontalDivider(thickness = 1.dp, color = Hairline)
-            }
-
-            item {
-                HolidayOverrideStrip(
-                    holidayNameToday = holidayNameToday,
-                    isTodayCustomOff = isTodayCustomOff,
-                    onToggleTodayOff = onToggleTodayOff
-                )
-                HorizontalDivider(thickness = 1.dp, color = Hairline)
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "JADWAL TERJADWAL",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = InkSecondary
-                    )
-                    Text(
-                        text = "${schedules.count { it.enabled }}/${schedules.size} aktif",
-                        fontSize = 12.sp,
-                        color = InkMuted,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
+                    Icon(Icons.Default.Add, contentDescription = "Tambah Jadwal")
                 }
             }
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!hasDndPermission || !canExactAlarm) {
+                    item {
+                        PermissionGlassStrip(
+                            hasDndPermission = hasDndPermission,
+                            canExactAlarm = canExactAlarm,
+                            onRequestDnd = onRequestDndPermission,
+                            onRequestExactAlarm = onRequestExactAlarmPermission
+                        )
+                    }
+                }
 
-            if (schedules.isEmpty()) {
+                item {
+                    AcousticGlassPanel(
+                        currentMode = currentMode,
+                        nextSummary = nextSummary,
+                        quickTimerEndMillis = quickTimerEndMillis,
+                        onSelectMode = onSelectMode,
+                        onStartQuickTimer = onStartQuickTimer,
+                        onCancelQuickTimer = onCancelQuickTimer
+                    )
+                }
+
+                item {
+                    HolidayGlassStrip(
+                        holidayNameToday = holidayNameToday,
+                        isTodayCustomOff = isTodayCustomOff,
+                        onToggleTodayOff = onToggleTodayOff
+                    )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "JADWAL TERJADWAL",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary
+                        )
+                        Text(
+                            text = "${schedules.count { it.enabled }}/${schedules.size} aktif",
+                            fontSize = 12.sp,
+                            color = InkMuted,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+                }
+
                 item {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 32.dp)
+                            .glassSurface(RoundedCornerShape(16.dp))
                     ) {
-                        Text(
-                            text = "Belum ada jadwal.",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = InkPrimary
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Ketuk + di kanan bawah untuk menjadwalkan jam kantor, istirahat, dan pulang.",
-                            fontSize = 13.sp,
-                            color = InkSecondary
-                        )
-                    }
-                }
-            } else {
-                itemsIndexed(schedules, key = { _, item -> item.id }) { index, schedule ->
-                    ScheduleLedgerRow(
-                        schedule = schedule,
-                        onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
-                        onClick = {
-                            editingSchedule = schedule
-                            showEditor = true
+                        if (schedules.isEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 28.dp)
+                            ) {
+                                Text(
+                                    text = "Belum ada jadwal.",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = InkPrimary
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Ketuk + untuk menjadwalkan jam kantor, istirahat, dan pulang.",
+                                    fontSize = 13.sp,
+                                    color = InkSecondary
+                                )
+                            }
+                        } else {
+                            schedules.forEachIndexed { index, schedule ->
+                                ScheduleGlassRow(
+                                    schedule = schedule,
+                                    onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
+                                    onClick = {
+                                        editingSchedule = schedule
+                                        showEditor = true
+                                    }
+                                )
+                                if (index < schedules.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 18.dp),
+                                        thickness = 1.dp,
+                                        color = Hairline
+                                    )
+                                }
+                            }
                         }
-                    )
-                    if (index < schedules.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            thickness = 1.dp,
-                            color = Hairline
-                        )
                     }
                 }
             }
@@ -295,7 +334,7 @@ fun SenyapScreen(
 }
 
 @Composable
-private fun HolidayOverrideStrip(
+private fun HolidayGlassStrip(
     holidayNameToday: String?,
     isTodayCustomOff: Boolean,
     onToggleTodayOff: () -> Unit
@@ -303,8 +342,8 @@ private fun HolidayOverrideStrip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (holidayNameToday != null || isTodayCustomOff) SurfaceElevated else CanvasObsidian)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .glassSurface(RoundedCornerShape(14.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -348,7 +387,7 @@ private fun HolidayOverrideStrip(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = SemanticSound,
                     uncheckedThumbColor = InkSecondary,
-                    uncheckedTrackColor = SurfaceElevated,
+                    uncheckedTrackColor = Color.Black.copy(alpha = 0.35f),
                     uncheckedBorderColor = HairlineStrong
                 )
             )
@@ -357,7 +396,7 @@ private fun HolidayOverrideStrip(
 }
 
 @Composable
-private fun PermissionStrip(
+private fun PermissionGlassStrip(
     hasDndPermission: Boolean,
     canExactAlarm: Boolean,
     onRequestDnd: () -> Unit,
@@ -367,7 +406,7 @@ private fun PermissionStrip(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(SurfaceElevated)
+            .glassSurface(RoundedCornerShape(14.dp))
     ) {
         Box(
             modifier = Modifier
@@ -378,7 +417,7 @@ private fun PermissionStrip(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!hasDndPermission) {
@@ -406,7 +445,7 @@ private fun PermissionStrip(
                         fontWeight = FontWeight.SemiBold,
                         color = SignalVermilion,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable(onClick = onRequestDnd)
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
@@ -437,7 +476,7 @@ private fun PermissionStrip(
                         fontWeight = FontWeight.SemiBold,
                         color = SignalVermilion,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable(onClick = onRequestExactAlarm)
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
@@ -448,7 +487,7 @@ private fun PermissionStrip(
 }
 
 @Composable
-private fun AcousticControlSection(
+private fun AcousticGlassPanel(
     currentMode: RingerTarget,
     nextSummary: String?,
     quickTimerEndMillis: Long,
@@ -475,7 +514,8 @@ private fun AcousticControlSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 22.dp)
+            .glassSurface(RoundedCornerShape(18.dp))
+            .padding(20.dp)
     ) {
         Text(
             text = "STATUS PERANGKAT",
@@ -510,14 +550,14 @@ private fun AcousticControlSection(
             overflow = TextOverflow.Ellipsis
         )
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(SurfaceElevated)
-                .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black.copy(alpha = 0.28f))
+                .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(10.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -531,7 +571,7 @@ private fun AcousticControlSection(
                     targetValue = when {
                         !selected -> Color.Transparent
                         target == RingerTarget.SILENT -> SignalVermilion
-                        else -> SurfaceSubtle
+                        else -> SurfaceSubtle.copy(alpha = 0.9f)
                     },
                     animationSpec = tween(160),
                     label = "segBg"
@@ -545,13 +585,13 @@ private fun AcousticControlSection(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(7.dp))
                         .background(activeBg)
                         .then(
                             if (selected && target != RingerTarget.SILENT) {
                                 Modifier.border(
                                     BorderStroke(1.dp, HairlineStrong),
-                                    RoundedCornerShape(6.dp)
+                                    RoundedCornerShape(7.dp)
                                 )
                             } else {
                                 Modifier
@@ -571,7 +611,7 @@ private fun AcousticControlSection(
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
         val now = System.currentTimeMillis()
         if (quickTimerEndMillis > now) {
@@ -581,9 +621,9 @@ private fun AcousticControlSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(SurfaceElevated)
-                    .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.25f))
+                    .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -616,9 +656,9 @@ private fun AcousticControlSection(
                     listOf(15 to "15m", 30 to "30m", 60 to "1j", 120 to "2j").forEach { (mins, label) ->
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(SurfaceElevated)
-                                .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color.White.copy(alpha = 0.05f))
+                                .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(7.dp))
                                 .clickable { onStartQuickTimer(mins) }
                                 .padding(horizontal = 11.dp, vertical = 6.dp)
                         ) {
@@ -638,7 +678,7 @@ private fun AcousticControlSection(
 }
 
 @Composable
-private fun ScheduleLedgerRow(
+private fun ScheduleGlassRow(
     schedule: SilentSchedule,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
@@ -665,7 +705,7 @@ private fun ScheduleLedgerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -697,7 +737,7 @@ private fun ScheduleLedgerRow(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = SignalVermilion,
                 uncheckedThumbColor = InkSecondary,
-                uncheckedTrackColor = SurfaceElevated,
+                uncheckedTrackColor = Color.Black.copy(alpha = 0.35f),
                 uncheckedBorderColor = HairlineStrong
             )
         )
