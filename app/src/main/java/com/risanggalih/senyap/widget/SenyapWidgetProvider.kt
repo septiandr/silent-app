@@ -95,7 +95,7 @@ class SenyapWidgetProvider : AppWidgetProvider() {
 
             when (currentMode) {
                 RingerTarget.SILENT -> {
-                    views.setTextViewText(R.id.widget_status_title, "SENYAP")
+                    views.setTextViewText(R.id.widget_status_title, "Senyap")
                     views.setTextColor(R.id.widget_status_title, 0xFFFF6B35.toInt())
                     views.setImageViewResource(R.id.widget_status_icon, R.drawable.ic_volume_off)
                     views.setTextViewText(R.id.widget_btn_primary, "Bunyikan")
@@ -107,8 +107,8 @@ class SenyapWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_btn_vibrate, View.VISIBLE)
                 }
                 RingerTarget.VIBRATE -> {
-                    views.setTextViewText(R.id.widget_status_title, "GETAR")
-                    views.setTextColor(R.id.widget_status_title, 0xFFFFD166.toInt())
+                    views.setTextViewText(R.id.widget_status_title, "Getar")
+                    views.setTextColor(R.id.widget_status_title, 0xFFF59E0B.toInt())
                     views.setImageViewResource(R.id.widget_status_icon, R.drawable.ic_vibration)
                     views.setTextViewText(R.id.widget_btn_primary, "Bunyikan")
                     views.setInt(
@@ -119,8 +119,8 @@ class SenyapWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_btn_vibrate, View.GONE)
                 }
                 RingerTarget.NORMAL -> {
-                    views.setTextViewText(R.id.widget_status_title, "BUNYI")
-                    views.setTextColor(R.id.widget_status_title, 0xFF34D399.toInt())
+                    views.setTextViewText(R.id.widget_status_title, "Bunyi")
+                    views.setTextColor(R.id.widget_status_title, 0xFF10B981.toInt())
                     views.setImageViewResource(R.id.widget_status_icon, R.drawable.ic_volume_up)
                     views.setTextViewText(R.id.widget_btn_primary, "Silent")
                     views.setInt(
