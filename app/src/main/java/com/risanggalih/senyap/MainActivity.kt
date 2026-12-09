@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                         if (target == RingerTarget.NORMAL) {
                             ScheduleAlarmManager.cancelQuickTimer(this)
                         }
-                        when (RingerController.setRingerTarget(this, target)) {
+                        when (RingerController.setRingerTarget(this, target, playFeedback = true)) {
                             is RingerResult.NeedsDndPermission -> {
                                 Toast.makeText(
                                     this,
@@ -76,7 +76,11 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onStartQuickTimer = { minutes ->
-                        val result = RingerController.setRingerTarget(this, RingerTarget.SILENT)
+                        val result = RingerController.setRingerTarget(
+                            this,
+                            RingerTarget.SILENT,
+                            playFeedback = true
+                        )
                         if (result is RingerResult.NeedsDndPermission) {
                             Toast.makeText(
                                 this,
@@ -91,7 +95,11 @@ class MainActivity : ComponentActivity() {
                     },
                     onCancelQuickTimer = {
                         ScheduleAlarmManager.cancelQuickTimer(this)
-                        RingerController.setRingerTarget(this, RingerTarget.NORMAL)
+                        RingerController.setRingerTarget(
+                            this,
+                            RingerTarget.NORMAL,
+                            playFeedback = true
+                        )
                         refreshState()
                     },
                     onToggleTodayOff = {

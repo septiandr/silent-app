@@ -41,19 +41,23 @@ class SenyapWidgetProvider : AppWidgetProvider() {
                 updateAllWidgets(context)
             }
             ACTION_SET_SILENT -> {
-                val result = RingerController.setRingerTarget(context, RingerTarget.SILENT)
+                val result = RingerController.setRingerTarget(
+                    context,
+                    RingerTarget.SILENT,
+                    playFeedback = true
+                )
                 if (result is RingerResult.NeedsDndPermission) {
                     notifyNeedsDnd(context)
                 }
                 updateAllWidgets(context)
             }
             ACTION_SET_VIBRATE -> {
-                RingerController.setRingerTarget(context, RingerTarget.VIBRATE)
+                RingerController.setRingerTarget(context, RingerTarget.VIBRATE, playFeedback = true)
                 updateAllWidgets(context)
             }
             ACTION_SET_NORMAL -> {
                 ScheduleRepository(context).clearQuickTimer()
-                RingerController.setRingerTarget(context, RingerTarget.NORMAL)
+                RingerController.setRingerTarget(context, RingerTarget.NORMAL, playFeedback = true)
                 updateAllWidgets(context)
             }
             ACTION_WIDGET_PINNED -> {

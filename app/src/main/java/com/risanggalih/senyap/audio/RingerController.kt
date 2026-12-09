@@ -3,7 +3,13 @@ package com.risanggalih.senyap.audio
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.RingtoneManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import com.risanggalih.senyap.data.ScheduleRepository
 import com.risanggalih.senyap.model.RingerTarget
@@ -41,7 +47,8 @@ object RingerController {
     fun setRingerTarget(
         context: Context,
         target: RingerTarget,
-        restoreVolumePercent: Int? = null
+        restoreVolumePercent: Int? = null,
+        playFeedback: Boolean = false
     ): RingerResult {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val repo = ScheduleRepository(context)
@@ -58,10 +65,16 @@ object RingerController {
 
         when (target) {
             RingerTarget.SILENT -> {
+                if (playFeedback) {
+                    vibratePulse(context, doublePulse = false)
+                }
                 am.ringerMode = AudioManager.RINGER_MODE_SILENT
             }
             RingerTarget.VIBRATE -> {
                 am.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+                if (playFeedback) {
+                    vibratePulse(context, doublePulse = true)
+                }
             }
             RingerTarget.NORMAL -> {
                 am.ringerMode = AudioManager.RINGER_MODE_NORMAL
@@ -81,6 +94,9 @@ object RingerController {
                 if (targetVol != null) {
                     am.setStreamVolume(AudioManager.STREAM_RING, targetVol, 0)
                 }
+                if (playFeedback) {
+                    playNotificationChime(context)
+                }
             }
         }
 
@@ -90,21 +106,53 @@ object RingerController {
     }
 
     /**
-     * Toggles between SILENT (or VIBRATE) and NORMAL.
-     * If currently NORMAL -> switches to SILENT (or VIBRATE if DND permission isn't granted).
-     * If currently SILENT or VIBRATE -> switches to NORMAL.
+     * Toggles between SILENT and NORMAL with user feedback.
      */
     fun toggleSilentNormal(context: Context): RingerResult {
         val current = getCurrentRingerTarget(context)
         return if (current == RingerTarget.NORMAL) {
             if (hasDndPermission(context)) {
-                setRingerTarget(context, RingerTarget.SILENT)
+                setRingerTarget(context, RingerTarget.SILENT, playFeedback = true)
             } else {
                 RingerResult.NeedsDndPermission
             }
         } else {
             ScheduleRepository(context).clearQuickTimer()
-            setRingerTarget(context, RingerTarget.NORMAL)
+            setRingerTarget(context, RingerTarget.NORMAL, playFeedback = true)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibratePulse(context: Context, doublePulse: Boolean) {
+        runCatching {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vm.defaultVibrator
+            } else {
+                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+            if (!vibrator.hasVibrator()) return
+
+            val effect = if (doublePulse) {
+                VibrationEffect.createWaveform(longArrayOf(0L, 55L, 55L, 55L), -1)
+            } else {
+                VibrationEffect.createOneShot(50L, VibrationEffect.DEFAULT_AMPLITUDE)
+            }
+            vibrator.vibrate(effect)
+        }
+    }
+
+    private fun playNotificationChime(context: Context) {
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: return
+            val ringtone = RingtoneManager.getRingtone(context, uri) ?: return
+            ringtone.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            ringtone.play()
         }
     }
 }
