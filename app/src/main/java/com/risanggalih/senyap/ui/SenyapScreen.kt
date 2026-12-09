@@ -8,9 +8,15 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -66,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +112,7 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val BetterUiEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -633,16 +641,50 @@ private fun ControlTabContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                val coroutineScope = rememberCoroutineScope()
+                val tapShockwave = remember { Animatable(0f) }
+                val infiniteTransition = rememberInfiniteTransition(label = "orbPulse")
+                val sonarPhase1 by infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 2200, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "sonar1"
+                )
+                val sonarPhase2 by infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 2200, delayMillis = 1100, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "sonar2"
+                )
+
+                val secondsProgress = remember(nowMillis) {
+                    val sec = ((nowMillis / 1000L) % 60L).toInt()
+                    sec / 60f
+                }
+
                 val (orbInteract, orbScale) = rememberPressScale()
                 Box(
                     modifier = Modifier
-                        .size(224.dp)
+                        .size(236.dp)
                         .scale(orbScale)
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = orbInteract,
                             indication = null
                         ) {
+                            coroutineScope.launch {
+                                tapShockwave.snapTo(0f)
+                                tapShockwave.animateTo(
+                                    1f,
+                                    animationSpec = tween(durationMillis = 420, easing = BetterUiEaseOut)
+                                )
+                            }
                             val target = if (currentMode == RingerTarget.NORMAL) {
                                 RingerTarget.SILENT
                             } else {
@@ -655,12 +697,44 @@ private fun ControlTabContent(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val center = Offset(size.width / 2f, size.height / 2f)
                         val outerR = size.minDimension / 2f - 4.dp.toPx()
+                        val innerDiscR = 86.dp.toPx()
 
+                        // 1. State-reactive sonar waves (active when Bunyi/Getar, still when Senyap)
+                        if (currentMode != RingerTarget.SILENT) {
+                            listOf(sonarPhase1, sonarPhase2).forEach { phase ->
+                                val waveR = innerDiscR + (outerR - innerDiscR) * phase
+                                val waveAlpha = (1f - phase) * if (currentMode == RingerTarget.NORMAL) 0.42f else 0.28f
+                                drawCircle(
+                                    color = primaryGlow.copy(alpha = waveAlpha),
+                                    radius = waveR,
+                                    style = Stroke(width = 1.5.dp.toPx())
+                                )
+                            }
+                        }
+
+                        // 2. Tap shockwave ripple
+                        val shock = tapShockwave.value
+                        if (shock > 0f && shock < 1f) {
+                            val shockR = innerDiscR + (outerR - innerDiscR) * shock
+                            drawCircle(
+                                color = primaryGlow.copy(alpha = (1f - shock) * 0.7f),
+                                radius = shockR,
+                                style = Stroke(width = 3.dp.toPx() * (1f - shock * 0.5f))
+                            )
+                        }
+
+                        // 3. Precision 36-tick chronograph dial
                         val tickCount = 36
+                        val activeTickIndex = (secondsProgress * tickCount).toInt() % tickCount
                         for (i in 0 until tickCount) {
                             val angleRad = Math.toRadians((i * 360.0 / tickCount) - 90.0)
                             val isMajor = i % 3 == 0
-                            val innerR = outerR - if (isMajor) 10.dp.toPx() else 5.dp.toPx()
+                            val isSecondTick = i == activeTickIndex
+                            val innerR = outerR - when {
+                                isSecondTick -> 13.dp.toPx()
+                                isMajor -> 10.dp.toPx()
+                                else -> 5.dp.toPx()
+                            }
                             val start = Offset(
                                 center.x + (innerR * cos(angleRad)).toFloat(),
                                 center.y + (innerR * sin(angleRad)).toFloat()
@@ -670,14 +744,24 @@ private fun ControlTabContent(
                                 center.y + (outerR * sin(angleRad)).toFloat()
                             )
                             drawLine(
-                                color = if (isMajor) primaryGlow.copy(alpha = 0.65f) else palette.dialTickMinor,
+                                color = when {
+                                    isSecondTick -> primaryGlow
+                                    isMajor -> primaryGlow.copy(alpha = 0.65f)
+                                    else -> palette.dialTickMinor
+                                },
                                 start = start,
                                 end = end,
-                                strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
+                                strokeWidth = when {
+                                    isSecondTick -> 2.8.dp.toPx()
+                                    isMajor -> 2.dp.toPx()
+                                    else -> 1.dp.toPx()
+                                },
                                 cap = StrokeCap.Round
                             )
                         }
 
+                        // 4. Luminous ring + live orbiting second indicator dot
+                        val ringR = outerR - 18.dp.toPx()
                         drawCircle(
                             brush = Brush.sweepGradient(
                                 colors = listOf(
@@ -686,8 +770,24 @@ private fun ControlTabContent(
                                     primaryGlow.copy(alpha = 0.85f)
                                 )
                             ),
-                            radius = outerR - 18.dp.toPx(),
+                            radius = ringR,
                             style = Stroke(width = 2.dp.toPx())
+                        )
+
+                        val dotAngleRad = Math.toRadians((secondsProgress * 360.0) - 90.0)
+                        val dotPos = Offset(
+                            center.x + (ringR * cos(dotAngleRad)).toFloat(),
+                            center.y + (ringR * sin(dotAngleRad)).toFloat()
+                        )
+                        drawCircle(
+                            color = primaryGlow.copy(alpha = 0.35f),
+                            radius = 6.dp.toPx(),
+                            center = dotPos
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = 3.dp.toPx(),
+                            center = dotPos
                         )
                     }
 
