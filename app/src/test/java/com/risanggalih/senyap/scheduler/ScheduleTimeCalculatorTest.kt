@@ -147,4 +147,31 @@ class ScheduleTimeCalculatorTest {
         val summary = ScheduleTimeCalculator.nextEventSummary(office, now)
         assertEquals("Istirahat 12:00 (Kantor)", summary)
     }
+
+    @Test
+    fun activeSessionInfo_detectsMorningSessionBeforeBreak() {
+        val now = calMillis(2026, Calendar.DECEMBER, 9, 10, 0) // Wednesday
+        val office = listOf(
+            SilentSchedule(
+                id = "off1",
+                name = "Kantor",
+                actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND,
+                startHour = 8,
+                startMinute = 0,
+                endHour = 17,
+                endMinute = 0,
+                hasBreak = true,
+                breakStartHour = 12,
+                breakStartMinute = 0,
+                breakEndHour = 13,
+                breakEndMinute = 0,
+                daysOfWeek = setOf(Calendar.WEDNESDAY),
+                enabled = true
+            )
+        )
+        val active = ScheduleTimeCalculator.activeSessionInfo(office, now, emptySet(), tz)
+        assertNotNull(active)
+        assertEquals(12, active?.endHour)
+        assertEquals(120, active?.remainingMinutes)
+    }
 }

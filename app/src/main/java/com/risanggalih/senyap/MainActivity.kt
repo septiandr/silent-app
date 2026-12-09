@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private var quickTimerEndMillis by mutableLongStateOf(0L)
     private var holidayNameToday by mutableStateOf<String?>(null)
     private var isTodayCustomOff by mutableStateOf(false)
+    private var customOffDays by mutableStateOf<Set<String>>(emptySet())
     private var schedules by mutableStateOf<List<SilentSchedule>>(emptyList())
 
     private val ringerReceiver = object : BroadcastReceiver() {
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
                     quickTimerEndMillis = quickTimerEndMillis,
                     holidayNameToday = holidayNameToday,
                     isTodayCustomOff = isTodayCustomOff,
+                    customOffDays = customOffDays,
                     schedules = schedules,
                     onSelectMode = { target ->
                         if (target == RingerTarget.NORMAL) {
@@ -106,6 +108,14 @@ class MainActivity : ComponentActivity() {
                         val todayKey = HolidayCalendar.dateKey(System.currentTimeMillis())
                         val updated = repository.toggleCustomOffDay(todayKey)
                         if (updated.contains(todayKey) && currentMode != RingerTarget.NORMAL) {
+                            RingerController.setRingerTarget(this, RingerTarget.NORMAL)
+                        }
+                        refreshState()
+                    },
+                    onToggleCustomOffDate = { dateKey ->
+                        val updated = repository.toggleCustomOffDay(dateKey)
+                        val todayKey = HolidayCalendar.dateKey(System.currentTimeMillis())
+                        if (dateKey == todayKey && updated.contains(todayKey) && currentMode != RingerTarget.NORMAL) {
                             RingerController.setRingerTarget(this, RingerTarget.NORMAL)
                         }
                         refreshState()
@@ -212,7 +222,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshState() {
         val now = System.currentTimeMillis()
-        val customOffDays = repository.getCustomOffDays()
+        val loadedOffDays = repository.getCustomOffDays()
         val todayKey = HolidayCalendar.dateKey(now)
 
         val mode = RingerController.getCurrentRingerTarget(this)
@@ -221,8 +231,9 @@ class MainActivity : ComponentActivity() {
         hasDndPermission = RingerController.hasDndPermission(this)
         canExactAlarm = ScheduleAlarmManager.canScheduleExactAlarms(this)
         quickTimerEndMillis = repository.getQuickTimerEndMillis()
-        isTodayCustomOff = customOffDays.contains(todayKey)
-        holidayNameToday = HolidayCalendar.getHolidayName(now, customOffDays)
+        customOffDays = loadedOffDays
+        isTodayCustomOff = loadedOffDays.contains(todayKey)
+        holidayNameToday = HolidayCalendar.getHolidayName(now, loadedOffDays)
         schedules = repository.getSchedules()
     }
 }

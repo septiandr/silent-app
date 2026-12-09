@@ -5,6 +5,15 @@ import com.risanggalih.senyap.model.SilentSchedule
 import java.util.Calendar
 import java.util.TimeZone
 
+data class ActiveSessionInfo(
+    val scheduleId: String,
+    val scheduleName: String,
+    val endHour: Int,
+    val endMinute: Int,
+    val remainingMinutes: Int,
+    val progress: Float
+)
+
 object ScheduleTimeCalculator {
 
     fun nextTriggerMillis(
@@ -128,5 +137,87 @@ object ScheduleTimeCalculator {
             }
         }
         return earliestLabel
+    }
+
+    fun activeSessionInfo(
+        schedules: List<SilentSchedule>,
+        nowMillis: Long,
+        customOffDays: Set<String> = emptySet(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): ActiveSessionInfo? {
+        val cal = Calendar.getInstance(timeZone).apply { timeInMillis = nowMillis }
+        val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val todayDow = cal.get(Calendar.DAY_OF_WEEK)
+        val yesterdayDow = if (todayDow == Calendar.SUNDAY) Calendar.SATURDAY else todayDow - 1
+        val isHolidayToday = HolidayCalendar.isOffDay(nowMillis, customOffDays, timeZone)
+
+        for (s in schedules) {
+            if (!s.enabled || s.actionType != ScheduleActionType.RANGE_SILENT_TO_SOUND) continue
+            if (s.skipHolidays && isHolidayToday) continue
+
+            val startMin = s.startHour * 60 + s.startMinute
+            val endMin = s.endHour * 60 + s.endMinute
+
+            if (endMin > startMin) {
+                if (s.daysOfWeek.isNotEmpty() && !s.daysOfWeek.contains(todayDow)) continue
+                if (nowMin in startMin until endMin) {
+                    if (s.hasBreak) {
+                        val bStart = s.breakStartHour * 60 + s.breakStartMinute
+                        val bEnd = s.breakEndHour * 60 + s.breakEndMinute
+                        if (nowMin in bStart until bEnd) continue
+                        if (nowMin < bStart) {
+                            val total = (bStart - startMin).coerceAtLeast(1)
+                            val elapsed = (nowMin - startMin).coerceAtLeast(0)
+                            return ActiveSessionInfo(
+                                scheduleId = s.id,
+                                scheduleName = s.name,
+                                endHour = s.breakStartHour,
+                                endMinute = s.breakStartMinute,
+                                remainingMinutes = (bStart - nowMin).coerceAtLeast(1),
+                                progress = (elapsed.toFloat() / total).coerceIn(0f, 1f)
+                            )
+                        } else {
+                            val total = (endMin - bEnd).coerceAtLeast(1)
+                            val elapsed = (nowMin - bEnd).coerceAtLeast(0)
+                            return ActiveSessionInfo(
+                                scheduleId = s.id,
+                                scheduleName = s.name,
+                                endHour = s.endHour,
+                                endMinute = s.endMinute,
+                                remainingMinutes = (endMin - nowMin).coerceAtLeast(1),
+                                progress = (elapsed.toFloat() / total).coerceIn(0f, 1f)
+                            )
+                        }
+                    }
+                    val total = (endMin - startMin).coerceAtLeast(1)
+                    val elapsed = (nowMin - startMin).coerceAtLeast(0)
+                    return ActiveSessionInfo(
+                        scheduleId = s.id,
+                        scheduleName = s.name,
+                        endHour = s.endHour,
+                        endMinute = s.endMinute,
+                        remainingMinutes = (endMin - nowMin).coerceAtLeast(1),
+                        progress = (elapsed.toFloat() / total).coerceIn(0f, 1f)
+                    )
+                }
+            } else {
+                // Overnight schedule (e.g. 22:00 -> 06:00)
+                val inEvening = nowMin >= startMin && (s.daysOfWeek.isEmpty() || s.daysOfWeek.contains(todayDow))
+                val inMorning = nowMin < endMin && (s.daysOfWeek.isEmpty() || s.daysOfWeek.contains(yesterdayDow))
+                if (inEvening || inMorning) {
+                    val total = (24 * 60 - startMin + endMin).coerceAtLeast(1)
+                    val elapsed = if (inEvening) (nowMin - startMin) else (24 * 60 - startMin + nowMin)
+                    return ActiveSessionInfo(
+                        scheduleId = s.id,
+                        scheduleName = s.name,
+                        endHour = s.endHour,
+                        endMinute = s.endMinute,
+                        remainingMinutes = (total - elapsed).coerceAtLeast(1),
+                        progress = (elapsed.toFloat() / total).coerceIn(0f, 1f)
+                    )
+                }
+            }
+        }
+        return null
     }
 }

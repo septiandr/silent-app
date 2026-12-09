@@ -1,5 +1,6 @@
 package com.risanggalih.senyap.ui
 
+import android.app.DatePickerDialog
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -21,6 +22,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,7 +77,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -84,6 +89,7 @@ import androidx.compose.ui.unit.sp
 import com.risanggalih.senyap.model.RingerTarget
 import com.risanggalih.senyap.model.ScheduleActionType
 import com.risanggalih.senyap.model.SilentSchedule
+import com.risanggalih.senyap.scheduler.ActiveSessionInfo
 import com.risanggalih.senyap.scheduler.HolidayCalendar
 import com.risanggalih.senyap.scheduler.ScheduleTimeCalculator
 import com.risanggalih.senyap.ui.theme.SemanticSound
@@ -134,11 +140,13 @@ fun SenyapScreen(
     quickTimerEndMillis: Long,
     holidayNameToday: String?,
     isTodayCustomOff: Boolean,
+    customOffDays: Set<String>,
     schedules: List<SilentSchedule>,
     onSelectMode: (RingerTarget) -> Unit,
     onStartQuickTimer: (Int) -> Unit,
     onCancelQuickTimer: () -> Unit,
     onToggleTodayOff: () -> Unit,
+    onToggleCustomOffDate: (String) -> Unit,
     onToggleSchedule: (String, Boolean) -> Unit,
     onSaveSchedule: (SilentSchedule) -> Unit,
     onDeleteSchedule: (String) -> Unit,
@@ -156,6 +164,13 @@ fun SenyapScreen(
 
     val nextSummary = remember(schedules) {
         ScheduleTimeCalculator.nextEventSummary(schedules, System.currentTimeMillis())
+    }
+    val activeSession = remember(schedules, customOffDays) {
+        ScheduleTimeCalculator.activeSessionInfo(
+            schedules = schedules,
+            nowMillis = System.currentTimeMillis(),
+            customOffDays = customOffDays
+        )
     }
 
     val primaryGlow by animateColorAsState(
@@ -375,6 +390,7 @@ fun SenyapScreen(
                         primaryGlow = primaryGlow,
                         secondaryGlow = secondaryGlow,
                         nextSummary = nextSummary,
+                        activeSession = activeSession,
                         quickTimerEndMillis = quickTimerEndMillis,
                         holidayNameToday = holidayNameToday,
                         isTodayCustomOff = isTodayCustomOff,
@@ -385,6 +401,8 @@ fun SenyapScreen(
                     )
                     else -> ScheduleTabContent(
                         schedules = schedules,
+                        activeSession = activeSession,
+                        customOffDays = customOffDays,
                         onToggleSchedule = onToggleSchedule,
                         onEditSchedule = {
                             editingSchedule = it
@@ -394,7 +412,8 @@ fun SenyapScreen(
                             editingSchedule = null
                             showEditor = true
                         },
-                        onApplyOfficeTemplate = onApplyOfficeTemplate
+                        onApplyOfficeTemplate = onApplyOfficeTemplate,
+                        onToggleCustomOffDate = onToggleCustomOffDate
                     )
                 }
             }
@@ -531,6 +550,7 @@ private fun ControlTabContent(
     primaryGlow: Color,
     secondaryGlow: Color,
     nextSummary: String?,
+    activeSession: ActiveSessionInfo?,
     quickTimerEndMillis: Long,
     holidayNameToday: String?,
     isTodayCustomOff: Boolean,
@@ -707,7 +727,8 @@ private fun ControlTabContent(
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     if (holidayNameToday != null) {
                         Text(
@@ -720,14 +741,48 @@ private fun ControlTabContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = nextSummary?.let { "Berikutnya: $it" } ?: "Tidak ada jadwal aktif",
-                        fontSize = 13.sp,
-                        color = palette.inkSecondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (activeSession != null) {
+                        val endStr = String.format("%02d:%02d", activeSession.endHour, activeSession.endMinute)
+                        val remStr = if (activeSession.remainingMinutes >= 60) {
+                            "${activeSession.remainingMinutes / 60}j ${activeSession.remainingMinutes % 60}m"
+                        } else {
+                            "${activeSession.remainingMinutes}m"
+                        }
+                        Text(
+                            text = "${activeSession.scheduleName} · Bunyi $endStr ($remStr lagi)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.inkPrimary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(180.dp)
+                                .height(3.dp)
+                                .clip(CircleShape)
+                                .background(palette.hairlineStrong)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(activeSession.progress.coerceIn(0.04f, 1f))
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(primaryGlow)
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = nextSummary?.let { "Berikutnya: $it" } ?: "Tidak ada jadwal aktif",
+                            fontSize = 13.sp,
+                            color = palette.inkSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -914,18 +969,24 @@ private fun ControlTabContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScheduleTabContent(
     schedules: List<SilentSchedule>,
+    activeSession: ActiveSessionInfo?,
+    customOffDays: Set<String>,
     onToggleSchedule: (String, Boolean) -> Unit,
     onEditSchedule: (SilentSchedule) -> Unit,
     onAddSchedule: () -> Unit,
-    onApplyOfficeTemplate: () -> Unit
+    onApplyOfficeTemplate: () -> Unit,
+    onToggleCustomOffDate: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val palette = SenyapColors.current
     val upcomingHolidays = remember {
         HolidayCalendar.upcomingHolidays(System.currentTimeMillis(), limit = 3)
     }
+    val sortedCustomOffDays = remember(customOffDays) { customOffDays.sorted() }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1062,6 +1123,7 @@ private fun ScheduleTabContent(
                     schedules.forEachIndexed { index, schedule ->
                         ScheduleGlassRow(
                             schedule = schedule,
+                            isActiveNow = activeSession?.scheduleId == schedule.id,
                             onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
                             onClick = { onEditSchedule(schedule) }
                         )
@@ -1077,9 +1139,13 @@ private fun ScheduleTabContent(
             }
         }
 
-        if (upcomingHolidays.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1091,41 +1157,119 @@ private fun ScheduleTabContent(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Kalender Libur Nasional Terdekat",
+                            text = "Libur Nasional & Cuti",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.inkSecondary
                         )
                     }
 
-                    Column(
+                    val (cutiInteract, cutiScale) = rememberPressScale()
+                    Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .glassSurface(RoundedCornerShape(18.dp))
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        upcomingHolidays.forEach { (dateKey, holidayName) ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            .scale(cutiScale)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SemanticSound.copy(alpha = 0.14f))
+                            .border(
+                                BorderStroke(1.dp, SemanticSound.copy(alpha = 0.4f)),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable(
+                                interactionSource = cutiInteract,
+                                indication = null
                             ) {
-                                Text(
-                                    text = holidayName,
-                                    fontSize = 13.sp,
-                                    color = palette.inkPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f).padding(end = 12.dp)
-                                )
-                                Text(
-                                    text = dateKey,
-                                    fontSize = 12.sp,
-                                    color = SemanticSound,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
+                                val cal = java.util.Calendar.getInstance()
+                                DatePickerDialog(
+                                    context,
+                                    { _, y, m, d ->
+                                        val key = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d)
+                                        onToggleCustomOffDate(key)
+                                    },
+                                    cal.get(java.util.Calendar.YEAR),
+                                    cal.get(java.util.Calendar.MONTH),
+                                    cal.get(java.util.Calendar.DAY_OF_MONTH)
+                                ).show()
                             }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = SemanticSound,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Cuti",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SemanticSound
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassSurface(RoundedCornerShape(18.dp))
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (sortedCustomOffDays.isNotEmpty()) {
+                        Text(
+                            text = "Cuti Pribadi (ketuk untuk hapus)",
+                            fontSize = 11.sp,
+                            color = palette.inkMuted
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            sortedCustomOffDays.forEach { key ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SemanticSound.copy(alpha = 0.14f))
+                                        .border(
+                                            BorderStroke(1.dp, SemanticSound.copy(alpha = 0.4f)),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable { onToggleCustomOffDate(key) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        text = "$key  ×",
+                                        fontSize = 12.sp,
+                                        color = SemanticSound,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = palette.hairline)
+                    }
+
+                    upcomingHolidays.forEach { (dateKey, holidayName) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = holidayName,
+                                fontSize = 13.sp,
+                                color = palette.inkPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = 12.dp)
+                            )
+                            Text(
+                                text = dateKey,
+                                fontSize = 12.sp,
+                                color = SemanticSound,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
                         }
                     }
                 }
@@ -1140,6 +1284,7 @@ private fun FloatingGlassNav(
     onSelectTab: (Int) -> Unit
 ) {
     val palette = SenyapColors.current
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1178,7 +1323,10 @@ private fun FloatingGlassNav(
                     .clickable(
                         interactionSource = interact,
                         indication = null
-                    ) { onSelectTab(index) }
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectTab(index)
+                    }
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -1276,6 +1424,7 @@ private fun PermissionSheetRow(
 @Composable
 private fun ScheduleGlassRow(
     schedule: SilentSchedule,
+    isActiveNow: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
@@ -1304,16 +1453,36 @@ private fun ScheduleGlassRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(
-                text = timeText,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (schedule.enabled) palette.inkPrimary else palette.inkSecondary,
-                style = TextStyle(
-                    fontFeatureSettings = "tnum",
-                    letterSpacing = (-0.5).sp
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = timeText,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (schedule.enabled) palette.inkPrimary else palette.inkSecondary,
+                    style = TextStyle(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = (-0.5).sp
+                    )
                 )
-            )
+                if (isActiveNow) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SignalVermilion.copy(alpha = 0.16f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "Aktif",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SignalVermilion
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = subtitleText,
