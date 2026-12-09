@@ -12,10 +12,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -71,18 +68,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,31 +85,16 @@ import com.risanggalih.senyap.scheduler.ActiveSessionInfo
 import com.risanggalih.senyap.scheduler.HolidayCalendar
 import com.risanggalih.senyap.scheduler.ScheduleTimeCalculator
 import com.risanggalih.senyap.ui.theme.SemanticSound
-import com.risanggalih.senyap.ui.theme.SemanticSoundCyan
 import com.risanggalih.senyap.ui.theme.SemanticVibrate
 import com.risanggalih.senyap.ui.theme.SenyapColors
-import com.risanggalih.senyap.ui.theme.SignalRose
 import com.risanggalih.senyap.ui.theme.SignalVermilion
 import com.risanggalih.senyap.widget.SenyapWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 private val BetterUiEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-@Composable
-private fun Modifier.glassSurface(
-    shape: Shape = RoundedCornerShape(20.dp)
-): Modifier {
-    val palette = SenyapColors.current
-    return this
-        .clip(shape)
-        .background(palette.glassPanelBrush)
-        .border(BorderStroke(1.dp, palette.glassBorderBrush), shape)
-}
 
 @Composable
 private fun rememberPressScale(enabled: Boolean = true): Pair<MutableInteractionSource, Float> {
@@ -173,166 +150,107 @@ fun SenyapScreen(
         )
     }
 
-    val primaryGlow by animateColorAsState(
-        targetValue = when (currentMode) {
-            RingerTarget.SILENT -> SignalVermilion
-            RingerTarget.VIBRATE -> SemanticVibrate
-            RingerTarget.NORMAL -> SemanticSound
-        },
-        animationSpec = tween(durationMillis = 320, easing = BetterUiEaseOut),
-        label = "primaryGlow"
-    )
-
-    val secondaryGlow by animateColorAsState(
-        targetValue = when (currentMode) {
-            RingerTarget.SILENT -> SignalRose
-            RingerTarget.VIBRATE -> SignalVermilion
-            RingerTarget.NORMAL -> SemanticSoundCyan
-        },
-        animationSpec = tween(durationMillis = 320, easing = BetterUiEaseOut),
-        label = "secondaryGlow"
-    )
-
     val needsAnyPermission = !hasDndPermission || !canExactAlarm
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.ambientBackdropBrush)
-    ) {
-        val primaryGlowAlpha = if (palette.isDark) 0.24f else 0.16f
-        val secondaryGlowAlpha = if (palette.isDark) 0.16f else 0.12f
+    Scaffold(
+        containerColor = palette.canvas,
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Senyap",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                    color = palette.inkPrimary
+                )
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow.copy(alpha = primaryGlowAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.28f),
-                    radius = size.width * 0.72f
-                ),
-                center = Offset(size.width * 0.5f, size.height * 0.28f),
-                radius = size.width * 0.72f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(secondaryGlow.copy(alpha = secondaryGlowAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.15f, size.height * 0.72f),
-                    radius = size.width * 0.65f
-                ),
-                center = Offset(size.width * 0.15f, size.height * 0.72f),
-                radius = size.width * 0.65f
-            )
-        }
-
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Senyap",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.4).sp,
-                        color = palette.inkPrimary
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (needsAnyPermission) {
-                            val (permInteract, permScale) = rememberPressScale()
-                            Row(
-                                modifier = Modifier
-                                    .scale(permScale)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(SignalVermilion.copy(alpha = 0.16f))
-                                    .border(
-                                        BorderStroke(1.dp, SignalVermilion.copy(alpha = 0.45f)),
-                                        RoundedCornerShape(10.dp)
-                                    )
-                                    .clickable(
-                                        interactionSource = permInteract,
-                                        indication = null
-                                    ) { showPermissionsSheet = true }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(SignalVermilion)
-                                )
-                                Text(
-                                    text = "Izin",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (palette.isDark) palette.inkPrimary else SignalVermilion
-                                )
-                            }
-                        }
-
-                        val (widgetInteract, widgetScale) = rememberPressScale()
+                    if (needsAnyPermission) {
+                        val (permInteract, permScale) = rememberPressScale()
                         Row(
                             modifier = Modifier
-                                .scale(widgetScale)
-                                .glassSurface(RoundedCornerShape(10.dp))
+                                .scale(permScale)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SignalVermilion.copy(alpha = 0.14f))
                                 .clickable(
-                                    interactionSource = widgetInteract,
+                                    interactionSource = permInteract,
                                     indication = null
-                                ) {
-                                    val manager = AppWidgetManager.getInstance(context)
-                                    val provider = ComponentName(
+                                ) { showPermissionsSheet = true }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(SignalVermilion)
+                            )
+                            Text(
+                                text = "Izin",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SignalVermilion
+                            )
+                        }
+                    }
+
+                    val (widgetInteract, widgetScale) = rememberPressScale()
+                    Row(
+                        modifier = Modifier
+                            .scale(widgetScale)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.surfaceCard)
+                            .clickable(
+                                interactionSource = widgetInteract,
+                                indication = null
+                            ) {
+                                val manager = AppWidgetManager.getInstance(context)
+                                val provider = ComponentName(
+                                    context,
+                                    SenyapWidgetProvider::class.java
+                                )
+                                val existingIds = manager.getAppWidgetIds(provider)
+                                if (existingIds.isNotEmpty()) {
+                                    Toast.makeText(
+                                        context,
+                                        "Widget Senyap sudah terpasang (${existingIds.size} aktif)",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else if (manager.isRequestPinAppWidgetSupported) {
+                                    val callbackIntent = Intent(
                                         context,
                                         SenyapWidgetProvider::class.java
+                                    ).apply {
+                                        action = SenyapWidgetProvider.ACTION_WIDGET_PINNED
+                                    }
+                                    val successCallback = PendingIntent.getBroadcast(
+                                        context,
+                                        201,
+                                        callbackIntent,
+                                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                                     )
-                                    val existingIds = manager.getAppWidgetIds(provider)
-                                    if (existingIds.isNotEmpty()) {
+                                    val requested = manager.requestPinAppWidget(
+                                        provider,
+                                        null,
+                                        successCallback
+                                    )
+                                    if (requested) {
                                         Toast.makeText(
                                             context,
-                                            "Widget Senyap sudah terpasang (${existingIds.size} aktif)",
+                                            "Konfirmasi pemasangan widget di layar utama",
                                             Toast.LENGTH_SHORT
                                         ).show()
-                                    } else if (manager.isRequestPinAppWidgetSupported) {
-                                        val callbackIntent = Intent(
-                                            context,
-                                            SenyapWidgetProvider::class.java
-                                        ).apply {
-                                            action = SenyapWidgetProvider.ACTION_WIDGET_PINNED
-                                        }
-                                        val successCallback = PendingIntent.getBroadcast(
-                                            context,
-                                            201,
-                                            callbackIntent,
-                                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                                        )
-                                        val requested = manager.requestPinAppWidget(
-                                            provider,
-                                            null,
-                                            successCallback
-                                        )
-                                        if (requested) {
-                                            Toast.makeText(
-                                                context,
-                                                "Konfirmasi pemasangan widget di layar utama",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                "Tambahkan widget Senyap dari menu Widget layar utama",
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        }
                                     } else {
                                         Toast.makeText(
                                             context,
@@ -340,82 +258,86 @@ fun SenyapScreen(
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "Tambahkan widget Senyap dari menu Widget layar utama",
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Widgets,
-                                contentDescription = "Pasang Widget",
-                                tint = palette.inkSecondary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = "Widget",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = palette.inkPrimary
-                            )
-                        }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Widgets,
+                            contentDescription = "Pasang Widget",
+                            tint = palette.inkSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Widget",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.inkPrimary
+                        )
                     }
                 }
-            },
-            bottomBar = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FloatingGlassNav(
-                        selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it }
-                    )
-                }
             }
-        ) { innerPadding ->
-            Crossfade(
-                targetState = selectedTab,
-                animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
+        },
+        bottomBar = {
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                label = "tabCrossfade"
-            ) { tab ->
-                when (tab) {
-                    0 -> ControlTabContent(
-                        currentMode = currentMode,
-                        primaryGlow = primaryGlow,
-                        secondaryGlow = secondaryGlow,
-                        nextSummary = nextSummary,
-                        activeSession = activeSession,
-                        quickTimerEndMillis = quickTimerEndMillis,
-                        holidayNameToday = holidayNameToday,
-                        isTodayCustomOff = isTodayCustomOff,
-                        onSelectMode = onSelectMode,
-                        onOpenQuickTimer = { showQuickTimerSheet = true },
-                        onCancelQuickTimer = onCancelQuickTimer,
-                        onToggleTodayOff = onToggleTodayOff
-                    )
-                    else -> ScheduleTabContent(
-                        schedules = schedules,
-                        activeSession = activeSession,
-                        customOffDays = customOffDays,
-                        onToggleSchedule = onToggleSchedule,
-                        onEditSchedule = {
-                            editingSchedule = it
-                            showEditor = true
-                        },
-                        onAddSchedule = {
-                            editingSchedule = null
-                            showEditor = true
-                        },
-                        onApplyOfficeTemplate = onApplyOfficeTemplate,
-                        onToggleCustomOffDate = onToggleCustomOffDate
-                    )
-                }
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                TonalBottomNav(
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectedTab = it }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Crossfade(
+            targetState = selectedTab,
+            animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            label = "tabCrossfade"
+        ) { tab ->
+            when (tab) {
+                0 -> ControlTabContent(
+                    currentMode = currentMode,
+                    nextSummary = nextSummary,
+                    activeSession = activeSession,
+                    quickTimerEndMillis = quickTimerEndMillis,
+                    holidayNameToday = holidayNameToday,
+                    isTodayCustomOff = isTodayCustomOff,
+                    onSelectMode = onSelectMode,
+                    onOpenQuickTimer = { showQuickTimerSheet = true },
+                    onCancelQuickTimer = onCancelQuickTimer,
+                    onToggleTodayOff = onToggleTodayOff
+                )
+                else -> ScheduleTabContent(
+                    schedules = schedules,
+                    activeSession = activeSession,
+                    customOffDays = customOffDays,
+                    onToggleSchedule = onToggleSchedule,
+                    onEditSchedule = {
+                        editingSchedule = it
+                        showEditor = true
+                    },
+                    onAddSchedule = {
+                        editingSchedule = null
+                        showEditor = true
+                    },
+                    onApplyOfficeTemplate = onApplyOfficeTemplate,
+                    onToggleCustomOffDate = onToggleCustomOffDate
+                )
             }
         }
     }
@@ -458,7 +380,7 @@ fun SenyapScreen(
                     color = palette.inkPrimary
                 )
                 Text(
-                    text = "HP akan masuk mode Senyap dan otomatis kembali Bunyi setelah durasi selesai.",
+                    text = "HP masuk mode Senyap dan otomatis kembali Bunyi saat timer selesai.",
                     fontSize = 13.sp,
                     color = palette.inkSecondary
                 )
@@ -472,9 +394,8 @@ fun SenyapScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .scale(scale)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.canvas)
-                                .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(palette.surfaceTrack)
                                 .clickable(
                                     interactionSource = interact,
                                     indication = null
@@ -482,7 +403,7 @@ fun SenyapScreen(
                                     onStartQuickTimer(mins)
                                     showQuickTimerSheet = false
                                 }
-                                .padding(vertical = 14.dp),
+                                .padding(vertical = 15.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -511,7 +432,7 @@ fun SenyapScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
                     text = "Izin Sistem Diperlukan",
@@ -547,8 +468,6 @@ fun SenyapScreen(
 @Composable
 private fun ControlTabContent(
     currentMode: RingerTarget,
-    primaryGlow: Color,
-    secondaryGlow: Color,
     nextSummary: String?,
     activeSession: ActiveSessionInfo?,
     quickTimerEndMillis: Long,
@@ -560,23 +479,7 @@ private fun ControlTabContent(
     onToggleTodayOff: () -> Unit
 ) {
     val palette = SenyapColors.current
-    val modeLabel = when (currentMode) {
-        RingerTarget.SILENT -> "Senyap"
-        RingerTarget.VIBRATE -> "Getar"
-        RingerTarget.NORMAL -> "Bunyi"
-    }
-
-    val modeIcon = when (currentMode) {
-        RingerTarget.SILENT -> Icons.Outlined.NotificationsOff
-        RingerTarget.VIBRATE -> Icons.Outlined.Vibration
-        RingerTarget.NORMAL -> Icons.Outlined.NotificationsActive
-    }
-
-    val tapHint = if (currentMode == RingerTarget.NORMAL) {
-        "Ketuk · Senyap"
-    } else {
-        "Ketuk · Bunyikan"
-    }
+    val haptic = LocalHapticFeedback.current
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -594,153 +497,143 @@ private fun ControlTabContent(
         SimpleDateFormat("EEEE, d MMM yyyy", Locale("id", "ID")).format(Date(nowMillis))
     }
 
+    val heroStart by animateColorAsState(
+        targetValue = when (currentMode) {
+            RingerTarget.NORMAL -> palette.soundHeroStart
+            RingerTarget.VIBRATE -> palette.vibrateHeroStart
+            RingerTarget.SILENT -> palette.silentHeroStart
+        },
+        animationSpec = tween(durationMillis = 260, easing = BetterUiEaseOut),
+        label = "heroStart"
+    )
+    val heroEnd by animateColorAsState(
+        targetValue = when (currentMode) {
+            RingerTarget.NORMAL -> palette.soundHeroEnd
+            RingerTarget.VIBRATE -> palette.vibrateHeroEnd
+            RingerTarget.SILENT -> palette.silentHeroEnd
+        },
+        animationSpec = tween(durationMillis = 260, easing = BetterUiEaseOut),
+        label = "heroEnd"
+    )
+
+    val modeLabel = when (currentMode) {
+        RingerTarget.SILENT -> "Senyap"
+        RingerTarget.VIBRATE -> "Getar"
+        RingerTarget.NORMAL -> "Bunyi"
+    }
+    val modeIcon = when (currentMode) {
+        RingerTarget.SILENT -> Icons.Outlined.NotificationsOff
+        RingerTarget.VIBRATE -> Icons.Outlined.Vibration
+        RingerTarget.NORMAL -> Icons.Outlined.NotificationsActive
+    }
+    val quickActionLabel = if (currentMode == RingerTarget.NORMAL) {
+        "Ketuk untuk Senyap"
+    } else {
+        "Ketuk untuk Bunyikan"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Live precision clock (HH:mm:ss)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(top = 4.dp)
-        ) {
-            Text(
-                text = clockText,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.inkPrimary,
-                style = TextStyle(
-                    fontFeatureSettings = "tnum",
-                    letterSpacing = 1.2.sp
-                )
-            )
-            Text(
-                text = dateText,
-                fontSize = 12.sp,
-                color = palette.inkSecondary
-            )
-        }
-
+        // Sculpted Rich Gradient Hero Card
+        val (heroInteract, heroScale) = rememberPressScale()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
+                .weight(1f)
+                .scale(heroScale)
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.linearGradient(colors = listOf(heroStart, heroEnd))
+                )
+                .clickable(
+                    interactionSource = heroInteract,
+                    indication = null
+                ) {
+                    val target = if (currentMode == RingerTarget.NORMAL) {
+                        RingerTarget.SILENT
+                    } else {
+                        RingerTarget.NORMAL
+                    }
+                    onSelectMode(target)
+                }
+                .padding(24.dp)
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                val (orbInteract, orbScale) = rememberPressScale()
-                Box(
-                    modifier = Modifier
-                        .size(224.dp)
-                        .scale(orbScale)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = orbInteract,
-                            indication = null
-                        ) {
-                            val target = if (currentMode == RingerTarget.NORMAL) {
-                                RingerTarget.SILENT
-                            } else {
-                                RingerTarget.NORMAL
-                            }
-                            onSelectMode(target)
-                        },
-                    contentAlignment = Alignment.Center
+                // Top: Live Clock + Icon Badge
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val outerR = size.minDimension / 2f - 4.dp.toPx()
-
-                        val tickCount = 36
-                        for (i in 0 until tickCount) {
-                            val angleRad = Math.toRadians((i * 360.0 / tickCount) - 90.0)
-                            val isMajor = i % 3 == 0
-                            val innerR = outerR - if (isMajor) 10.dp.toPx() else 5.dp.toPx()
-                            val start = Offset(
-                                center.x + (innerR * cos(angleRad)).toFloat(),
-                                center.y + (innerR * sin(angleRad)).toFloat()
+                    Column {
+                        Text(
+                            text = clockText,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.heroInkPrimary,
+                            style = TextStyle(
+                                fontFeatureSettings = "tnum",
+                                letterSpacing = 0.8.sp
                             )
-                            val end = Offset(
-                                center.x + (outerR * cos(angleRad)).toFloat(),
-                                center.y + (outerR * sin(angleRad)).toFloat()
-                            )
-                            drawLine(
-                                color = if (isMajor) primaryGlow.copy(alpha = 0.65f) else palette.dialTickMinor,
-                                start = start,
-                                end = end,
-                                strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-
-                        drawCircle(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    primaryGlow.copy(alpha = 0.85f),
-                                    secondaryGlow.copy(alpha = 0.45f),
-                                    primaryGlow.copy(alpha = 0.85f)
-                                )
-                            ),
-                            radius = outerR - 18.dp.toPx(),
-                            style = Stroke(width = 2.dp.toPx())
+                        )
+                        Text(
+                            text = dateText,
+                            fontSize = 12.sp,
+                            color = palette.heroInkSecondary
                         )
                     }
 
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .size(172.dp)
-                            .glassSurface(CircleShape)
-                            .padding(horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(palette.heroPillBg),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = modeIcon,
                             contentDescription = modeLabel,
-                            tint = primaryGlow,
-                            modifier = Modifier.size(30.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = modeLabel,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.6).sp,
-                            color = palette.inkPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = tapHint,
-                            fontSize = 11.sp,
-                            color = palette.inkSecondary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
+                            tint = palette.heroInkPrimary,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // Middle: Large Status + Active Session / Next Schedule
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (holidayNameToday != null) {
-                        Text(
-                            text = "Tanggal Merah · $holidayNameToday",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SemanticSound,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.heroPillBg)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Tanggal Merah · $holidayNameToday",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.heroInkPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
+
+                    Text(
+                        text = modeLabel,
+                        fontSize = 46.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-1.4).sp,
+                        color = palette.heroInkPrimary
+                    )
+
                     if (activeSession != null) {
                         val endStr = String.format("%02d:%02d", activeSession.endHour, activeSession.endMinute)
                         val remStr = if (activeSession.remainingMinutes >= 60) {
@@ -751,146 +644,136 @@ private fun ControlTabContent(
                         Text(
                             text = "${activeSession.scheduleName} · Bunyi $endStr ($remStr lagi)",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.inkPrimary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            color = palette.heroInkSecondary,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
+                        Spacer(Modifier.height(2.dp))
                         Box(
                             modifier = Modifier
-                                .width(180.dp)
-                                .height(3.dp)
+                                .fillMaxWidth()
+                                .height(4.dp)
                                 .clip(CircleShape)
-                                .background(palette.hairlineStrong)
+                                .background(Color.White.copy(alpha = 0.25f))
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(activeSession.progress.coerceIn(0.04f, 1f))
                                     .fillMaxHeight()
                                     .clip(CircleShape)
-                                    .background(primaryGlow)
+                                    .background(Color.White)
                             )
                         }
                     } else {
                         Text(
                             text = nextSummary?.let { "Berikutnya: $it" } ?: "Tidak ada jadwal aktif",
                             fontSize = 13.sp,
-                            color = palette.inkSecondary,
-                            textAlign = TextAlign.Center,
+                            color = palette.heroInkSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
+                // Bottom: 1-tap prompt pill inside hero
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(palette.heroPillBg)
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = quickActionLabel,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.heroInkPrimary
+                    )
+                }
             }
         }
 
-        Column(
+        // Clean Borderless 3-Way Segmented Mode Control
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.surfaceCard)
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(16.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    RingerTarget.NORMAL to "Bunyi",
-                    RingerTarget.VIBRATE to "Getar",
-                    RingerTarget.SILENT to "Senyap"
-                ).forEach { (target, label) ->
-                    val selected = currentMode == target
-                    val (interact, scale) = rememberPressScale()
-                    val activeBg by animateColorAsState(
-                        targetValue = when {
-                            !selected -> Color.Transparent
-                            target == RingerTarget.SILENT -> SignalVermilion
-                            target == RingerTarget.VIBRATE -> SemanticVibrate.copy(
-                                alpha = if (palette.isDark) 0.25f else 0.18f
-                            )
-                            else -> SemanticSound.copy(
-                                alpha = if (palette.isDark) 0.22f else 0.16f
-                            )
-                        },
-                        animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
-                        label = "segBg"
-                    )
-                    val activeBorder = when (target) {
-                        RingerTarget.SILENT -> SignalVermilion
-                        RingerTarget.VIBRATE -> SemanticVibrate.copy(alpha = 0.65f)
-                        RingerTarget.NORMAL -> SemanticSound.copy(alpha = 0.65f)
-                    }
-                    val textColor = when {
-                        selected && target == RingerTarget.SILENT -> Color.White
-                        selected -> palette.inkPrimary
-                        else -> palette.inkSecondary
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .scale(scale)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(activeBg)
-                            .then(
-                                if (selected) {
-                                    Modifier.border(
-                                        BorderStroke(1.dp, activeBorder),
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable(
-                                interactionSource = interact,
-                                indication = null
-                            ) { onSelectMode(target) }
-                            .padding(vertical = 13.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = 13.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = textColor
-                        )
-                    }
-                }
-            }
-
-            val now = System.currentTimeMillis()
-            val timerActive = quickTimerEndMillis > now
-            val offActive = isTodayCustomOff || holidayNameToday != null
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val (timerInteract, timerScale) = rememberPressScale()
-                Row(
+            listOf(
+                Triple(RingerTarget.NORMAL, "Bunyi", SemanticSound),
+                Triple(RingerTarget.VIBRATE, "Getar", SemanticVibrate),
+                Triple(RingerTarget.SILENT, "Senyap", SignalVermilion)
+            ).forEach { (target, label, accent) ->
+                val selected = currentMode == target
+                val (interact, scale) = rememberPressScale()
+                val bg by animateColorAsState(
+                    targetValue = if (selected) accent else Color.Transparent,
+                    animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
+                    label = "segBg"
+                )
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .scale(timerScale)
-                        .glassSurface(RoundedCornerShape(16.dp))
+                        .scale(scale)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(bg)
                         .clickable(
-                            interactionSource = timerInteract,
+                            interactionSource = interact,
                             indication = null
-                        ) {
-                            if (timerActive) onCancelQuickTimer() else onOpenQuickTimer()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) { onSelectMode(target) }
+                        .padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 14.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) Color.White else palette.inkSecondary
+                    )
+                }
+            }
+        }
+
+        // Two Clean Borderless Tonal Quick Tiles
+        val timerActive = quickTimerEndMillis > nowMillis
+        val offActive = isTodayCustomOff || holidayNameToday != null
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val (timerInteract, timerScale) = rememberPressScale()
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .scale(timerScale)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.surfaceCard)
+                    .clickable(
+                        interactionSource = timerInteract,
+                        indication = null
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (timerActive) onCancelQuickTimer() else onOpenQuickTimer()
+                    }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (timerActive) SignalVermilion.copy(alpha = 0.16f) else palette.surfaceTrack
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Timer,
@@ -898,47 +781,61 @@ private fun ControlTabContent(
                         tint = if (timerActive) SignalVermilion else palette.inkSecondary,
                         modifier = Modifier.size(18.dp)
                     )
-                    Column {
-                        Text(
-                            text = if (timerActive) {
-                                val endStr = SimpleDateFormat("HH:mm", Locale.getDefault())
-                                    .format(Date(quickTimerEndMillis))
-                                "Hingga $endStr"
-                            } else {
-                                "Senyap Cepat"
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (timerActive) SignalVermilion else palette.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
-                        Text(
-                            text = if (timerActive) "Ketuk batal" else "15m – 2 jam",
-                            fontSize = 11.sp,
-                            color = palette.inkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
+                Column {
+                    Text(
+                        text = if (timerActive) {
+                            val endStr = SimpleDateFormat("HH:mm", Locale.getDefault())
+                                .format(Date(quickTimerEndMillis))
+                            "Hingga $endStr"
+                        } else {
+                            "Senyap Cepat"
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (timerActive) SignalVermilion else palette.inkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    Text(
+                        text = if (timerActive) "Ketuk batal" else "15m – 2 jam",
+                        fontSize = 11.sp,
+                        color = palette.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
-                val (offInteract, offScale) = rememberPressScale()
-                Row(
+            val (offInteract, offScale) = rememberPressScale()
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .scale(offScale)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.surfaceCard)
+                    .clickable(
+                        interactionSource = offInteract,
+                        indication = null,
+                        enabled = holidayNameToday == null || isTodayCustomOff
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleTodayOff()
+                    }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .scale(offScale)
-                        .glassSurface(RoundedCornerShape(16.dp))
-                        .clickable(
-                            interactionSource = offInteract,
-                            indication = null,
-                            enabled = holidayNameToday == null || isTodayCustomOff
-                        ) { onToggleTodayOff() }
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (offActive) SemanticSound.copy(alpha = 0.16f) else palette.surfaceTrack
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.EventAvailable,
@@ -946,23 +843,23 @@ private fun ControlTabContent(
                         tint = if (offActive) SemanticSound else palette.inkSecondary,
                         modifier = Modifier.size(18.dp)
                     )
-                    Column {
-                        Text(
-                            text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tanggal Merah" else "Cuti Hari Ini",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (offActive) SemanticSound else palette.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (offActive) "Kantor bunyi" else "Liburkan hari ini",
-                            fontSize = 11.sp,
-                            color = palette.inkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                }
+                Column {
+                    Text(
+                        text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tanggal Merah" else "Cuti Hari Ini",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (offActive) SemanticSound else palette.inkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (offActive) "Kantor bunyi" else "Liburkan hari ini",
+                        fontSize = 11.sp,
+                        color = palette.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -990,8 +887,8 @@ private fun ScheduleTabContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             Row(
@@ -1018,14 +915,14 @@ private fun ScheduleTabContent(
                 Row(
                     modifier = Modifier
                         .scale(addScale)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(SignalVermilion)
                         .clickable(
                             interactionSource = addInteract,
                             indication = null,
                             onClick = onAddSchedule
                         )
-                        .padding(start = 12.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+                        .padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -1051,7 +948,8 @@ private fun ScheduleTabContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .scale(tplScale)
-                    .glassSurface(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(palette.surfaceCard)
                     .clickable(
                         interactionSource = tplInteract,
                         indication = null,
@@ -1077,12 +975,8 @@ private fun ScheduleTabContent(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(SignalVermilion.copy(alpha = 0.16f))
-                        .border(
-                            BorderStroke(1.dp, SignalVermilion.copy(alpha = 0.45f)),
-                            RoundedCornerShape(10.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .background(SignalVermilion.copy(alpha = 0.14f))
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text(
                         text = "Terapkan",
@@ -1098,7 +992,8 @@ private fun ScheduleTabContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(palette.surfaceCard)
             ) {
                 if (schedules.isEmpty()) {
                     Column(
@@ -1121,7 +1016,7 @@ private fun ScheduleTabContent(
                     }
                 } else {
                     schedules.forEachIndexed { index, schedule ->
-                        ScheduleGlassRow(
+                        ScheduleTonalRow(
                             schedule = schedule,
                             isActiveNow = activeSession?.scheduleId == schedule.id,
                             onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
@@ -1131,7 +1026,7 @@ private fun ScheduleTabContent(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 20.dp),
                                 thickness = 1.dp,
-                                color = palette.hairline
+                                color = palette.divider
                             )
                         }
                     }
@@ -1168,12 +1063,8 @@ private fun ScheduleTabContent(
                     Row(
                         modifier = Modifier
                             .scale(cutiScale)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(SemanticSound.copy(alpha = 0.14f))
-                            .border(
-                                BorderStroke(1.dp, SemanticSound.copy(alpha = 0.4f)),
-                                RoundedCornerShape(8.dp)
-                            )
                             .clickable(
                                 interactionSource = cutiInteract,
                                 indication = null
@@ -1190,7 +1081,7 @@ private fun ScheduleTabContent(
                                     cal.get(java.util.Calendar.DAY_OF_MONTH)
                                 ).show()
                             }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -1212,8 +1103,9 @@ private fun ScheduleTabContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassSurface(RoundedCornerShape(18.dp))
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(palette.surfaceCard)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (sortedCustomOffDays.isNotEmpty()) {
@@ -1229,25 +1121,22 @@ private fun ScheduleTabContent(
                             sortedCustomOffDays.forEach { key ->
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(SemanticSound.copy(alpha = 0.14f))
-                                        .border(
-                                            BorderStroke(1.dp, SemanticSound.copy(alpha = 0.4f)),
-                                            RoundedCornerShape(8.dp)
-                                        )
                                         .clickable { onToggleCustomOffDate(key) }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = "$key  ×",
                                         fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
                                         color = SemanticSound,
                                         style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                 }
                             }
                         }
-                        HorizontalDivider(thickness = 1.dp, color = palette.hairline)
+                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
                     }
 
                     upcomingHolidays.forEach { (dateKey, holidayName) ->
@@ -1267,6 +1156,7 @@ private fun ScheduleTabContent(
                             Text(
                                 text = dateKey,
                                 fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = SemanticSound,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
@@ -1279,7 +1169,7 @@ private fun ScheduleTabContent(
 }
 
 @Composable
-private fun FloatingGlassNav(
+private fun TonalBottomNav(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit
 ) {
@@ -1288,9 +1178,10 @@ private fun FloatingGlassNav(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(20.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(palette.surfaceCard)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         val items = listOf(
             Triple(0, "Kontrol", Icons.Outlined.GraphicEq),
@@ -1300,7 +1191,7 @@ private fun FloatingGlassNav(
             val selected = selectedTab == index
             val (interact, scale) = rememberPressScale()
             val bg by animateColorAsState(
-                targetValue = if (selected) palette.selectedPillBg else Color.Transparent,
+                targetValue = if (selected) palette.surfaceThumb else Color.Transparent,
                 animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
                 label = "navBg"
             )
@@ -1308,18 +1199,8 @@ private fun FloatingGlassNav(
                 modifier = Modifier
                     .weight(1f)
                     .scale(scale)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(17.dp))
                     .background(bg)
-                    .then(
-                        if (selected) {
-                            Modifier.border(
-                                BorderStroke(1.dp, palette.hairlineStrong),
-                                RoundedCornerShape(16.dp)
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
                     .clickable(
                         interactionSource = interact,
                         indication = null
@@ -1334,15 +1215,15 @@ private fun FloatingGlassNav(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = if (selected) palette.selectedPillText else palette.inkMuted,
-                    modifier = Modifier.size(17.dp)
+                    tint = if (selected) palette.inkPrimary else palette.inkMuted,
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
                     text = label,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (selected) palette.selectedPillText else palette.inkMuted
+                    color = if (selected) palette.inkPrimary else palette.inkMuted
                 )
             }
         }
@@ -1350,32 +1231,28 @@ private fun FloatingGlassNav(
 }
 
 @Composable
-private fun GlassToggle(
+private fun TonalToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val palette = SenyapColors.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) SignalVermilion else palette.toggleOffTrack,
+        targetValue = if (checked) SignalVermilion else palette.surfaceTrack,
         animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
         label = "toggleTrack"
     )
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 2.dp,
+        targetValue = if (checked) 20.dp else 3.dp,
         animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
         label = "toggleThumb"
     )
 
     Box(
         modifier = Modifier
-            .width(46.dp)
+            .width(48.dp)
             .height(28.dp)
             .clip(CircleShape)
             .background(trackColor)
-            .border(
-                BorderStroke(1.dp, if (checked) SignalVermilion else palette.hairlineStrong),
-                CircleShape
-            )
             .clickable { onCheckedChange(!checked) },
         contentAlignment = Alignment.CenterStart
     ) {
@@ -1399,9 +1276,8 @@ private fun PermissionSheetRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.canvas)
-            .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.surfaceTrack)
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1422,7 +1298,7 @@ private fun PermissionSheetRow(
 }
 
 @Composable
-private fun ScheduleGlassRow(
+private fun ScheduleTonalRow(
     schedule: SilentSchedule,
     isActiveNow: Boolean,
     onToggle: (Boolean) -> Unit,
@@ -1493,7 +1369,7 @@ private fun ScheduleGlassRow(
             )
         }
 
-        GlassToggle(
+        TonalToggle(
             checked = schedule.enabled,
             onCheckedChange = onToggle
         )
