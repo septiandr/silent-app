@@ -11,30 +11,32 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val CanvasObsidian = Color(0xFF07090E)
-val BackdropMid = Color(0xFF101827)
-val BackdropBottom = Color(0xFF090C12)
+val CanvasObsidian = Color(0xFF060913)
+val BackdropMid = Color(0xFF0C1324)
+val BackdropBottom = Color(0xFF070A14)
 
-val SurfaceElevated = Color(0xFF131A26)
-val SurfaceSubtle = Color(0xFF1D2636)
-val Hairline = Color(0x1EFFFFFF)
-val HairlineStrong = Color(0x36FFFFFF)
+val SurfaceElevated = Color(0xFF111829)
+val SurfaceSubtle = Color(0xFF1A233A)
+val Hairline = Color(0x1FFFFFFF)
+val HairlineStrong = Color(0x38FFFFFF)
 
-val GlassFillTop = Color(0x6B20293B)
-val GlassFillBottom = Color(0x47121722)
-val GlassBorderTop = Color(0x3DFFFFFF)
-val GlassBorderBottom = Color(0x0DFFFFFF)
+val GlassFillTop = Color(0x52FFFFFF).let { Color(0x331E293B) }
+val GlassFillBottom = Color(0x1F0F172A)
+val GlassBorderTop = Color(0x47FFFFFF)
+val GlassBorderBottom = Color(0x12FFFFFF)
 
 val InkPrimary = Color(0xFFF8FAFC)
-val InkSecondary = Color(0xFFA6B0C3)
-val InkMuted = Color(0xFF7B8499)
+val InkSecondary = Color(0xFFCBD5E1)
+val InkMuted = Color(0xFF7D8AA1)
 
 val SignalVermilion = Color(0xFFFF4D00)
-val SemanticSound = Color(0xFF34D399)
-val SemanticVibrate = Color(0xFFFBBF24)
+val SignalRose = Color(0xFFF43F5E)
+val SemanticSound = Color(0xFF10B981)
+val SemanticSoundCyan = Color(0xFF06B6D4)
+val SemanticVibrate = Color(0xFFF59E0B)
 
 val GlassPanelBrush = Brush.verticalGradient(
-    colors = listOf(GlassFillTop, GlassFillBottom)
+    colors = listOf(Color(0x591E293B), Color(0x380F172A))
 )
 
 val GlassBorderBrush = Brush.verticalGradient(
