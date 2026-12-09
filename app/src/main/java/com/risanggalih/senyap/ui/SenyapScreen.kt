@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -1385,65 +1386,82 @@ private fun FloatingGlassNav(
 ) {
     val palette = SenyapColors.current
     val haptic = LocalHapticFeedback.current
-    Row(
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .glassSurface(RoundedCornerShape(20.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(4.dp)
     ) {
-        val items = listOf(
-            Triple(0, "Kontrol", Icons.Outlined.GraphicEq),
-            Triple(1, "Jadwal", Icons.Outlined.Schedule)
+        val tabWidth = maxWidth / 2f
+        val indicatorOffset by animateDpAsState(
+            targetValue = if (selectedTab == 0) 0.dp else tabWidth,
+            animationSpec = tween(durationMillis = 220, easing = BetterUiEaseOut),
+            label = "navSlide"
         )
-        items.forEach { (index, label, icon) ->
-            val selected = selectedTab == index
-            val (interact, scale) = rememberPressScale()
-            val bg by animateColorAsState(
-                targetValue = if (selected) palette.selectedPillBg else Color.Transparent,
-                animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
-                label = "navBg"
+
+        // Smooth sliding pill indicator (zero border pop-in glitch)
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(tabWidth)
+                .height(44.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.selectedPillBg)
+                .border(
+                    BorderStroke(1.dp, palette.hairlineStrong),
+                    RoundedCornerShape(16.dp)
+                )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val items = listOf(
+                Triple(0, "Kontrol", Icons.Outlined.GraphicEq),
+                Triple(1, "Jadwal", Icons.Outlined.Schedule)
             )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .scale(scale)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(bg)
-                    .then(
-                        if (selected) {
-                            Modifier.border(
-                                BorderStroke(1.dp, palette.hairlineStrong),
-                                RoundedCornerShape(16.dp)
-                            )
-                        } else {
-                            Modifier
-                        }
+            items.forEach { (index, label, icon) ->
+                val selected = selectedTab == index
+                val (interact, scale) = rememberPressScale()
+                val contentColor by animateColorAsState(
+                    targetValue = if (selected) palette.selectedPillText else palette.inkMuted,
+                    animationSpec = tween(durationMillis = 180, easing = BetterUiEaseOut),
+                    label = "navText"
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .scale(scale)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(
+                            interactionSource = interact,
+                            indication = null
+                        ) {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(index)
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = if (selected) SignalVermilion else contentColor,
+                        modifier = Modifier.size(18.dp)
                     )
-                    .clickable(
-                        interactionSource = interact,
-                        indication = null
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectTab(index)
-                    }
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = if (selected) palette.selectedPillText else palette.inkMuted,
-                    modifier = Modifier.size(17.dp)
-                )
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    text = label,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (selected) palette.selectedPillText else palette.inkMuted
-                )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = label,
+                        fontSize = 13.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = contentColor
+                    )
+                }
             }
         }
     }
