@@ -11,23 +11,23 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val CanvasObsidian = Color(0xFF07090D)
-val BackdropMid = Color(0xFF0E131D)
-val BackdropBottom = Color(0xFF080A0F)
+val CanvasObsidian = Color(0xFF07090E)
+val BackdropMid = Color(0xFF101827)
+val BackdropBottom = Color(0xFF090C12)
 
-val SurfaceElevated = Color(0xFF121620)
-val SurfaceSubtle = Color(0xFF1A202E)
-val Hairline = Color(0x1FFFFFFF)
-val HairlineStrong = Color(0x2EFFFFFF)
+val SurfaceElevated = Color(0xFF131A26)
+val SurfaceSubtle = Color(0xFF1D2636)
+val Hairline = Color(0x1EFFFFFF)
+val HairlineStrong = Color(0x36FFFFFF)
 
-val GlassFillTop = Color(0x8A181E2B)
-val GlassFillBottom = Color(0x6610141D)
-val GlassBorderTop = Color(0x2EFFFFFF)
-val GlassBorderBottom = Color(0x0AFFFFFF)
+val GlassFillTop = Color(0x6B20293B)
+val GlassFillBottom = Color(0x47121722)
+val GlassBorderTop = Color(0x3DFFFFFF)
+val GlassBorderBottom = Color(0x0DFFFFFF)
 
-val InkPrimary = Color(0xFFF5F7FA)
-val InkSecondary = Color(0xFF949CAE)
-val InkMuted = Color(0xFF5A6273)
+val InkPrimary = Color(0xFFF8FAFC)
+val InkSecondary = Color(0xFFA6B0C3)
+val InkMuted = Color(0xFF7B8499)
 
 val SignalVermilion = Color(0xFFFF4D00)
 val SemanticSound = Color(0xFF34D399)
@@ -64,9 +64,9 @@ val SenyapTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.8).sp
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-1.0).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
