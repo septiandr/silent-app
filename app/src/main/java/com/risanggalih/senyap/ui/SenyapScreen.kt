@@ -55,8 +55,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,6 +96,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private val BetterUiEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -517,12 +520,51 @@ private fun ControlTabContent(
         "Ketuk · Bunyikan"
     }
 
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            val remainder = 1000L - (nowMillis % 1000L)
+            delay(remainder.coerceAtLeast(100L))
+        }
+    }
+
+    val clockText = remember(nowMillis) {
+        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(nowMillis))
+    }
+    val dateText = remember(nowMillis / 60_000L) {
+        SimpleDateFormat("EEEE, d MMM yyyy", Locale("id", "ID")).format(Date(nowMillis))
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Live precision clock (HH:mm:ss)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(top = 4.dp)
+        ) {
+            Text(
+                text = clockText,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.inkPrimary,
+                style = TextStyle(
+                    fontFeatureSettings = "tnum",
+                    letterSpacing = 1.2.sp
+                )
+            )
+            Text(
+                text = dateText,
+                fontSize = 12.sp,
+                color = palette.inkSecondary
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
