@@ -48,15 +48,9 @@ import androidx.compose.ui.unit.sp
 import com.risanggalih.senyap.model.RingerTarget
 import com.risanggalih.senyap.model.ScheduleActionType
 import com.risanggalih.senyap.model.SilentSchedule
-import com.risanggalih.senyap.ui.theme.CanvasObsidian
-import com.risanggalih.senyap.ui.theme.Hairline
-import com.risanggalih.senyap.ui.theme.HairlineStrong
-import com.risanggalih.senyap.ui.theme.InkPrimary
-import com.risanggalih.senyap.ui.theme.InkSecondary
 import com.risanggalih.senyap.ui.theme.SemanticSound
+import com.risanggalih.senyap.ui.theme.SenyapColors
 import com.risanggalih.senyap.ui.theme.SignalVermilion
-import com.risanggalih.senyap.ui.theme.SurfaceElevated
-import com.risanggalih.senyap.ui.theme.SurfaceSubtle
 import java.util.Calendar
 import java.util.UUID
 
@@ -69,6 +63,7 @@ fun ScheduleEditorSheet(
     onDelete: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val palette = SenyapColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val weekdays = remember {
@@ -116,8 +111,8 @@ fun ScheduleEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceElevated,
-        contentColor = InkPrimary,
+        containerColor = palette.surfaceElevated,
+        contentColor = palette.inkPrimary,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     ) {
         Column(
@@ -135,7 +130,7 @@ fun ScheduleEditorSheet(
                 Text(
                     text = if (initialSchedule == null) "Jadwal Baru" else "Edit Jadwal",
                     style = MaterialTheme.typography.titleLarge,
-                    color = InkPrimary
+                    color = palette.inkPrimary
                 )
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) {
@@ -156,11 +151,11 @@ fun ScheduleEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = SignalVermilion,
-                    unfocusedBorderColor = HairlineStrong,
-                    focusedTextColor = InkPrimary,
-                    unfocusedTextColor = InkPrimary,
-                    focusedContainerColor = CanvasObsidian,
-                    unfocusedContainerColor = CanvasObsidian
+                    unfocusedBorderColor = palette.hairlineStrong,
+                    focusedTextColor = palette.inkPrimary,
+                    unfocusedTextColor = palette.inkPrimary,
+                    focusedContainerColor = palette.canvas,
+                    unfocusedContainerColor = palette.canvas
                 )
             )
 
@@ -174,9 +169,9 @@ fun ScheduleEditorSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) SignalVermilion.copy(alpha = 0.18f) else SurfaceSubtle)
+                            .background(if (selected) SignalVermilion.copy(alpha = 0.18f) else palette.surfaceSubtle)
                             .border(
-                                BorderStroke(1.dp, if (selected) SignalVermilion else Hairline),
+                                BorderStroke(1.dp, if (selected) SignalVermilion else palette.hairline),
                                 RoundedCornerShape(6.dp)
                             )
                             .clickable {
@@ -204,20 +199,20 @@ fun ScheduleEditorSheet(
                         Text(
                             text = preset,
                             fontSize = 12.sp,
-                            color = if (selected) SignalVermilion else InkSecondary
+                            color = if (selected) SignalVermilion else palette.inkSecondary
                         )
                     }
                 }
             }
 
             Spacer(Modifier.height(18.dp))
-            HorizontalDivider(thickness = 1.dp, color = Hairline)
+            HorizontalDivider(thickness = 1.dp, color = palette.hairline)
             Spacer(Modifier.height(16.dp))
 
             Text(
                 text = "TIPE JADWAL",
                 style = MaterialTheme.typography.labelSmall,
-                color = InkSecondary
+                color = palette.inkSecondary
             )
             Spacer(Modifier.height(10.dp))
 
@@ -225,8 +220,8 @@ fun ScheduleEditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(CanvasObsidian)
-                    .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+                    .background(palette.canvas)
+                    .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -240,11 +235,11 @@ fun ScheduleEditorSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) SurfaceSubtle else Color.Transparent)
+                            .background(if (selected) palette.surfaceSubtle else Color.Transparent)
                             .then(
                                 if (selected) {
                                     Modifier.border(
-                                        BorderStroke(1.dp, HairlineStrong),
+                                        BorderStroke(1.dp, palette.hairlineStrong),
                                         RoundedCornerShape(6.dp)
                                     )
                                 } else {
@@ -259,7 +254,7 @@ fun ScheduleEditorSheet(
                             text = shortLabel,
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (selected) InkPrimary else InkSecondary
+                            color = if (selected) palette.inkPrimary else palette.inkSecondary
                         )
                     }
                 }
@@ -268,7 +263,7 @@ fun ScheduleEditorSheet(
             Text(
                 text = actionType.description,
                 fontSize = 12.sp,
-                color = InkSecondary
+                color = palette.inkSecondary
             )
 
             Spacer(Modifier.height(16.dp))
@@ -284,7 +279,7 @@ fun ScheduleEditorSheet(
                     },
                     hour = startHour,
                     minute = startMinute,
-                    labelColor = InkSecondary,
+                    labelColor = palette.inkSecondary,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         TimePickerDialog(
@@ -335,12 +330,12 @@ fun ScheduleEditorSheet(
                             text = "Jam Istirahat (Otomatis Bunyi)",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = InkPrimary
+                            color = palette.inkPrimary
                         )
                         Text(
                             text = "HP berdering saat istirahat, lalu silent lagi saat masuk",
                             fontSize = 11.sp,
-                            color = InkSecondary
+                            color = palette.inkSecondary
                         )
                     }
                     Switch(
@@ -349,9 +344,9 @@ fun ScheduleEditorSheet(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = SignalVermilion,
-                            uncheckedThumbColor = InkSecondary,
-                            uncheckedTrackColor = CanvasObsidian,
-                            uncheckedBorderColor = HairlineStrong
+                            uncheckedThumbColor = palette.inkSecondary,
+                            uncheckedTrackColor = palette.canvas,
+                            uncheckedBorderColor = palette.hairlineStrong
                         )
                     )
                 }
@@ -409,7 +404,7 @@ fun ScheduleEditorSheet(
                 Text(
                     text = "MODE HENING",
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkSecondary
+                    color = palette.inkSecondary
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -426,10 +421,10 @@ fun ScheduleEditorSheet(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
-                                    if (selected) SignalVermilion.copy(alpha = 0.14f) else CanvasObsidian
+                                    if (selected) SignalVermilion.copy(alpha = 0.14f) else palette.canvas
                                 )
                                 .border(
-                                    BorderStroke(1.dp, if (selected) SignalVermilion else HairlineStrong),
+                                    BorderStroke(1.dp, if (selected) SignalVermilion else palette.hairlineStrong),
                                     RoundedCornerShape(8.dp)
                                 )
                                 .clickable { silentTarget = target }
@@ -440,7 +435,7 @@ fun ScheduleEditorSheet(
                                 text = label,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (selected) SignalVermilion else InkSecondary
+                                color = if (selected) SignalVermilion else palette.inkSecondary
                             )
                         }
                     }
@@ -457,12 +452,12 @@ fun ScheduleEditorSheet(
                             text = "Tetap Bunyi saat Tanggal Merah",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = InkPrimary
+                            color = palette.inkPrimary
                         )
                         Text(
                             text = "Otomatis lewati silent pada hari libur nasional & cuti",
                             fontSize = 11.sp,
-                            color = InkSecondary
+                            color = palette.inkSecondary
                         )
                     }
                     Switch(
@@ -471,16 +466,16 @@ fun ScheduleEditorSheet(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = SignalVermilion,
-                            uncheckedThumbColor = InkSecondary,
-                            uncheckedTrackColor = CanvasObsidian,
-                            uncheckedBorderColor = HairlineStrong
+                            uncheckedThumbColor = palette.inkSecondary,
+                            uncheckedTrackColor = palette.canvas,
+                            uncheckedBorderColor = palette.hairlineStrong
                         )
                     )
                 }
             }
 
             Spacer(Modifier.height(18.dp))
-            HorizontalDivider(thickness = 1.dp, color = Hairline)
+            HorizontalDivider(thickness = 1.dp, color = palette.hairline)
             Spacer(Modifier.height(14.dp))
 
             Row(
@@ -491,7 +486,7 @@ fun ScheduleEditorSheet(
                 Text(
                     text = "HARI AKTIF",
                     style = MaterialTheme.typography.labelSmall,
-                    color = InkSecondary
+                    color = palette.inkSecondary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -503,7 +498,7 @@ fun ScheduleEditorSheet(
                     Text(
                         text = "Setiap hari",
                         fontSize = 12.sp,
-                        color = InkSecondary,
+                        color = palette.inkSecondary,
                         modifier = Modifier.clickable {
                             selectedDays = dayItems.map { it.first }.toSet()
                         }
@@ -511,7 +506,7 @@ fun ScheduleEditorSheet(
                     Text(
                         text = "Sekali",
                         fontSize = 12.sp,
-                        color = InkSecondary,
+                        color = palette.inkSecondary,
                         modifier = Modifier.clickable { selectedDays = emptySet() }
                     )
                 }
@@ -528,9 +523,9 @@ fun ScheduleEditorSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (active) SignalVermilion else CanvasObsidian)
+                            .background(if (active) SignalVermilion else palette.canvas)
                             .border(
-                                BorderStroke(1.dp, if (active) SignalVermilion else HairlineStrong),
+                                BorderStroke(1.dp, if (active) SignalVermilion else palette.hairlineStrong),
                                 RoundedCornerShape(6.dp)
                             )
                             .clickable {
@@ -544,7 +539,7 @@ fun ScheduleEditorSheet(
                             text = label,
                             fontSize = 11.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                            color = if (active) Color.White else InkSecondary
+                            color = if (active) Color.White else palette.inkSecondary
                         )
                     }
                 }
@@ -559,13 +554,13 @@ fun ScheduleEditorSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(CanvasObsidian)
-                        .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+                        .background(palette.canvas)
+                        .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
                         .clickable(onClick = onDismiss)
                         .padding(vertical = 13.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Batal", fontSize = 14.sp, color = InkSecondary)
+                    Text("Batal", fontSize = 14.sp, color = palette.inkSecondary)
                 }
                 Button(
                     onClick = {
@@ -625,11 +620,12 @@ private fun TimeBlockButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val palette = SenyapColors.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(CanvasObsidian)
-            .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+            .background(palette.canvas)
+            .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
@@ -645,7 +641,7 @@ private fun TimeBlockButton(
             text = String.format("%02d:%02d", hour, minute),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = InkPrimary,
+            color = palette.inkPrimary,
             style = TextStyle(fontFeatureSettings = "tnum")
         )
     }

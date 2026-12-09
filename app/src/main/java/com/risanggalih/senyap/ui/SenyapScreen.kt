@@ -82,21 +82,12 @@ import com.risanggalih.senyap.model.ScheduleActionType
 import com.risanggalih.senyap.model.SilentSchedule
 import com.risanggalih.senyap.scheduler.HolidayCalendar
 import com.risanggalih.senyap.scheduler.ScheduleTimeCalculator
-import com.risanggalih.senyap.ui.theme.AmbientBackdropBrush
-import com.risanggalih.senyap.ui.theme.CanvasObsidian
-import com.risanggalih.senyap.ui.theme.GlassBorderBrush
-import com.risanggalih.senyap.ui.theme.GlassPanelBrush
-import com.risanggalih.senyap.ui.theme.Hairline
-import com.risanggalih.senyap.ui.theme.HairlineStrong
-import com.risanggalih.senyap.ui.theme.InkMuted
-import com.risanggalih.senyap.ui.theme.InkPrimary
-import com.risanggalih.senyap.ui.theme.InkSecondary
 import com.risanggalih.senyap.ui.theme.SemanticSound
 import com.risanggalih.senyap.ui.theme.SemanticSoundCyan
 import com.risanggalih.senyap.ui.theme.SemanticVibrate
+import com.risanggalih.senyap.ui.theme.SenyapColors
 import com.risanggalih.senyap.ui.theme.SignalRose
 import com.risanggalih.senyap.ui.theme.SignalVermilion
-import com.risanggalih.senyap.ui.theme.SurfaceElevated
 import com.risanggalih.senyap.widget.SenyapWidgetProvider
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,12 +97,16 @@ import kotlin.math.sin
 
 private val BetterUiEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
+@Composable
 private fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(20.dp)
-): Modifier = this
-    .clip(shape)
-    .background(GlassPanelBrush)
-    .border(BorderStroke(1.dp, GlassBorderBrush), shape)
+): Modifier {
+    val palette = SenyapColors.current
+    return this
+        .clip(shape)
+        .background(palette.glassPanelBrush)
+        .border(BorderStroke(1.dp, palette.glassBorderBrush), shape)
+}
 
 @Composable
 private fun rememberPressScale(enabled: Boolean = true): Pair<MutableInteractionSource, Float> {
@@ -147,7 +142,8 @@ fun SenyapScreen(
     onRequestExactAlarmPermission: () -> Unit
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Kontrol, 1 = Jadwal
+    val palette = SenyapColors.current
+    var selectedTab by remember { mutableIntStateOf(0) }
     var editingSchedule by remember { mutableStateOf<SilentSchedule?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var showQuickTimerSheet by remember { mutableStateOf(false) }
@@ -182,13 +178,15 @@ fun SenyapScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AmbientBackdropBrush)
+            .background(palette.ambientBackdropBrush)
     ) {
-        // Multi-orb atmospheric glow so frosted glass panels genuinely refract rich color
+        val primaryGlowAlpha = if (palette.isDark) 0.24f else 0.16f
+        val secondaryGlowAlpha = if (palette.isDark) 0.16f else 0.12f
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow.copy(alpha = 0.24f), Color.Transparent),
+                    colors = listOf(primaryGlow.copy(alpha = primaryGlowAlpha), Color.Transparent),
                     center = Offset(size.width * 0.5f, size.height * 0.28f),
                     radius = size.width * 0.72f
                 ),
@@ -197,7 +195,7 @@ fun SenyapScreen(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(secondaryGlow.copy(alpha = 0.16f), Color.Transparent),
+                    colors = listOf(secondaryGlow.copy(alpha = secondaryGlowAlpha), Color.Transparent),
                     center = Offset(size.width * 0.15f, size.height * 0.72f),
                     radius = size.width * 0.65f
                 ),
@@ -222,7 +220,7 @@ fun SenyapScreen(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.4).sp,
-                        color = InkPrimary
+                        color = palette.inkPrimary
                     )
 
                     Row(
@@ -235,9 +233,9 @@ fun SenyapScreen(
                                 modifier = Modifier
                                     .scale(permScale)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(SignalVermilion.copy(alpha = 0.2f))
+                                    .background(SignalVermilion.copy(alpha = 0.16f))
                                     .border(
-                                        BorderStroke(1.dp, SignalVermilion.copy(alpha = 0.5f)),
+                                        BorderStroke(1.dp, SignalVermilion.copy(alpha = 0.45f)),
                                         RoundedCornerShape(10.dp)
                                     )
                                     .clickable(
@@ -258,7 +256,7 @@ fun SenyapScreen(
                                     text = "Izin",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = InkPrimary
+                                    color = if (palette.isDark) palette.inkPrimary else SignalVermilion
                                 )
                             }
                         }
@@ -294,14 +292,14 @@ fun SenyapScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Widgets,
                                 contentDescription = "Pasang Widget",
-                                tint = InkSecondary,
+                                tint = palette.inkSecondary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Widget",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = InkPrimary
+                                color = palette.inkPrimary
                             )
                         }
                     }
@@ -383,8 +381,8 @@ fun SenyapScreen(
         ModalBottomSheet(
             onDismissRequest = { showQuickTimerSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = SurfaceElevated,
-            contentColor = InkPrimary
+            containerColor = palette.surfaceElevated,
+            contentColor = palette.inkPrimary
         ) {
             Column(
                 modifier = Modifier
@@ -397,12 +395,12 @@ fun SenyapScreen(
                     text = "Senyap Sementara",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = InkPrimary
+                    color = palette.inkPrimary
                 )
                 Text(
                     text = "HP akan masuk mode Senyap dan otomatis kembali Bunyi setelah durasi selesai.",
                     fontSize = 13.sp,
-                    color = InkSecondary
+                    color = palette.inkSecondary
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -415,8 +413,8 @@ fun SenyapScreen(
                                 .weight(1f)
                                 .scale(scale)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(CanvasObsidian)
-                                .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(12.dp))
+                                .background(palette.canvas)
+                                .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(12.dp))
                                 .clickable(
                                     interactionSource = interact,
                                     indication = null
@@ -431,7 +429,7 @@ fun SenyapScreen(
                                 text = label,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = InkPrimary,
+                                color = palette.inkPrimary,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
@@ -445,8 +443,8 @@ fun SenyapScreen(
         ModalBottomSheet(
             onDismissRequest = { showPermissionsSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = SurfaceElevated,
-            contentColor = InkPrimary
+            containerColor = palette.surfaceElevated,
+            contentColor = palette.inkPrimary
         ) {
             Column(
                 modifier = Modifier
@@ -459,7 +457,7 @@ fun SenyapScreen(
                     text = "Izin Sistem Diperlukan",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = InkPrimary
+                    color = palette.inkPrimary
                 )
                 if (!hasDndPermission) {
                     PermissionSheetRow(
@@ -500,6 +498,7 @@ private fun ControlTabContent(
     onCancelQuickTimer: () -> Unit,
     onToggleTodayOff: () -> Unit
 ) {
+    val palette = SenyapColors.current
     val modeLabel = when (currentMode) {
         RingerTarget.SILENT -> "Senyap"
         RingerTarget.VIBRATE -> "Getar"
@@ -524,7 +523,6 @@ private fun ControlTabContent(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Centerpiece Interactive Acoustic Orb balanced in upper canvas
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -572,7 +570,7 @@ private fun ControlTabContent(
                                 center.y + (outerR * sin(angleRad)).toFloat()
                             )
                             drawLine(
-                                color = if (isMajor) primaryGlow.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                color = if (isMajor) primaryGlow.copy(alpha = 0.65f) else palette.dialTickMinor,
                                 start = start,
                                 end = end,
                                 strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
@@ -613,14 +611,14 @@ private fun ControlTabContent(
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.6).sp,
-                            color = InkPrimary,
+                            color = palette.inkPrimary,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = tapHint,
                             fontSize = 11.sp,
-                            color = InkSecondary,
+                            color = palette.inkSecondary,
                             textAlign = TextAlign.Center,
                             maxLines = 1
                         )
@@ -645,7 +643,7 @@ private fun ControlTabContent(
                     Text(
                         text = nextSummary?.let { "Berikutnya: $it" } ?: "Tidak ada jadwal aktif",
                         fontSize = 13.sp,
-                        color = InkSecondary,
+                        color = palette.inkSecondary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -654,14 +652,12 @@ private fun ControlTabContent(
             }
         }
 
-        // Bottom controls area inside Kontrol tab
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Concentric 3-way frosted glass switcher: outer 16.dp, padding 4.dp -> inner 12.dp
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -680,16 +676,25 @@ private fun ControlTabContent(
                         targetValue = when {
                             !selected -> Color.Transparent
                             target == RingerTarget.SILENT -> SignalVermilion
-                            target == RingerTarget.VIBRATE -> SemanticVibrate.copy(alpha = 0.25f)
-                            else -> SemanticSound.copy(alpha = 0.22f)
+                            target == RingerTarget.VIBRATE -> SemanticVibrate.copy(
+                                alpha = if (palette.isDark) 0.25f else 0.18f
+                            )
+                            else -> SemanticSound.copy(
+                                alpha = if (palette.isDark) 0.22f else 0.16f
+                            )
                         },
                         animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
                         label = "segBg"
                     )
                     val activeBorder = when (target) {
                         RingerTarget.SILENT -> SignalVermilion
-                        RingerTarget.VIBRATE -> SemanticVibrate.copy(alpha = 0.6f)
-                        RingerTarget.NORMAL -> SemanticSound.copy(alpha = 0.6f)
+                        RingerTarget.VIBRATE -> SemanticVibrate.copy(alpha = 0.65f)
+                        RingerTarget.NORMAL -> SemanticSound.copy(alpha = 0.65f)
+                    }
+                    val textColor = when {
+                        selected && target == RingerTarget.SILENT -> Color.White
+                        selected -> palette.inkPrimary
+                        else -> palette.inkSecondary
                     }
 
                     Box(
@@ -719,13 +724,12 @@ private fun ControlTabContent(
                             text = label,
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) Color.White else InkSecondary
+                            color = textColor
                         )
                     }
                 }
             }
 
-            // Two quick glass pills
             val now = System.currentTimeMillis()
             val timerActive = quickTimerEndMillis > now
             val offActive = isTodayCustomOff || holidayNameToday != null
@@ -756,7 +760,7 @@ private fun ControlTabContent(
                     Icon(
                         imageVector = Icons.Outlined.Timer,
                         contentDescription = null,
-                        tint = if (timerActive) SignalVermilion else InkSecondary,
+                        tint = if (timerActive) SignalVermilion else palette.inkSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Column {
@@ -770,7 +774,7 @@ private fun ControlTabContent(
                             },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (timerActive) SignalVermilion else InkPrimary,
+                            color = if (timerActive) SignalVermilion else palette.inkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFeatureSettings = "tnum")
@@ -778,7 +782,7 @@ private fun ControlTabContent(
                         Text(
                             text = if (timerActive) "Ketuk batal" else "15m – 2 jam",
                             fontSize = 11.sp,
-                            color = InkMuted,
+                            color = palette.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -804,7 +808,7 @@ private fun ControlTabContent(
                     Icon(
                         imageVector = Icons.Outlined.EventAvailable,
                         contentDescription = null,
-                        tint = if (offActive) SemanticSound else InkSecondary,
+                        tint = if (offActive) SemanticSound else palette.inkSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Column {
@@ -812,14 +816,14 @@ private fun ControlTabContent(
                             text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tanggal Merah" else "Cuti Hari Ini",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (offActive) SemanticSound else InkPrimary,
+                            color = if (offActive) SemanticSound else palette.inkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (offActive) "Kantor tetap bunyi" else "Liburkan hari ini",
+                            text = if (offActive) "Kantor bunyi" else "Liburkan hari ini",
                             fontSize = 11.sp,
-                            color = InkMuted,
+                            color = palette.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -838,6 +842,7 @@ private fun ScheduleTabContent(
     onAddSchedule: () -> Unit,
     onApplyOfficeTemplate: () -> Unit
 ) {
+    val palette = SenyapColors.current
     val upcomingHolidays = remember {
         HolidayCalendar.upcomingHolidays(System.currentTimeMillis(), limit = 3)
     }
@@ -858,12 +863,12 @@ private fun ScheduleTabContent(
                         text = "Jadwal Otomatis",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkPrimary
+                        color = palette.inkPrimary
                     )
                     Text(
                         text = "${schedules.count { it.enabled }} dari ${schedules.size} jadwal aktif",
                         fontSize = 13.sp,
-                        color = InkSecondary,
+                        color = palette.inkSecondary,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
@@ -920,12 +925,12 @@ private fun ScheduleTabContent(
                         text = "Template Kantor (08–12 & 13–17)",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = InkPrimary
+                        color = palette.inkPrimary
                     )
                     Text(
                         text = "Senin–Jumat · Istirahat 12–13 bunyi · Libur tetap bunyi",
                         fontSize = 11.sp,
-                        color = InkSecondary
+                        color = palette.inkSecondary
                     )
                 }
                 Box(
@@ -964,13 +969,13 @@ private fun ScheduleTabContent(
                             text = "Belum ada jadwal",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = InkPrimary
+                            color = palette.inkPrimary
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "Ketuk + Tambah untuk menjadwalkan jam kantor, istirahat, dan pulang.",
                             fontSize = 13.sp,
-                            color = InkSecondary
+                            color = palette.inkSecondary
                         )
                     }
                 } else {
@@ -984,7 +989,7 @@ private fun ScheduleTabContent(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 20.dp),
                                 thickness = 1.dp,
-                                color = Hairline
+                                color = palette.hairline
                             )
                         }
                     }
@@ -1009,7 +1014,7 @@ private fun ScheduleTabContent(
                             text = "Kalender Libur Nasional Terdekat",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = InkSecondary
+                            color = palette.inkSecondary
                         )
                     }
 
@@ -1029,7 +1034,7 @@ private fun ScheduleTabContent(
                                 Text(
                                     text = holidayName,
                                     fontSize = 13.sp,
-                                    color = InkPrimary,
+                                    color = palette.inkPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).padding(end = 12.dp)
@@ -1054,7 +1059,7 @@ private fun FloatingGlassNav(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit
 ) {
-    // Symmetrical equal-width tabs inside 20.dp outer / 4.dp padding -> 16.dp inner
+    val palette = SenyapColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1070,7 +1075,7 @@ private fun FloatingGlassNav(
             val selected = selectedTab == index
             val (interact, scale) = rememberPressScale()
             val bg by animateColorAsState(
-                targetValue = if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+                targetValue = if (selected) palette.selectedPillBg else Color.Transparent,
                 animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
                 label = "navBg"
             )
@@ -1083,7 +1088,7 @@ private fun FloatingGlassNav(
                     .then(
                         if (selected) {
                             Modifier.border(
-                                BorderStroke(1.dp, HairlineStrong),
+                                BorderStroke(1.dp, palette.hairlineStrong),
                                 RoundedCornerShape(16.dp)
                             )
                         } else {
@@ -1101,7 +1106,7 @@ private fun FloatingGlassNav(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = if (selected) InkPrimary else InkMuted,
+                    tint = if (selected) palette.selectedPillText else palette.inkMuted,
                     modifier = Modifier.size(17.dp)
                 )
                 Spacer(Modifier.width(7.dp))
@@ -1109,7 +1114,7 @@ private fun FloatingGlassNav(
                     text = label,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (selected) InkPrimary else InkMuted
+                    color = if (selected) palette.selectedPillText else palette.inkMuted
                 )
             }
         }
@@ -1121,8 +1126,9 @@ private fun GlassToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val palette = SenyapColors.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) SignalVermilion else Color.White.copy(alpha = 0.12f),
+        targetValue = if (checked) SignalVermilion else palette.toggleOffTrack,
         animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
         label = "toggleTrack"
     )
@@ -1139,7 +1145,7 @@ private fun GlassToggle(
             .clip(CircleShape)
             .background(trackColor)
             .border(
-                BorderStroke(1.dp, if (checked) SignalVermilion else HairlineStrong),
+                BorderStroke(1.dp, if (checked) SignalVermilion else palette.hairlineStrong),
                 CircleShape
             )
             .clickable { onCheckedChange(!checked) },
@@ -1161,21 +1167,22 @@ private fun PermissionSheetRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val palette = SenyapColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(CanvasObsidian)
-            .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(14.dp))
+            .background(palette.canvas)
+            .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = palette.inkPrimary)
             Spacer(Modifier.height(2.dp))
-            Text(text = subtitle, fontSize = 12.sp, color = InkSecondary)
+            Text(text = subtitle, fontSize = 12.sp, color = palette.inkSecondary)
         }
         Text(
             text = "Buka",
@@ -1192,6 +1199,7 @@ private fun ScheduleGlassRow(
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
+    val palette = SenyapColors.current
     val timeText = when (schedule.actionType) {
         ScheduleActionType.RANGE_SILENT_TO_SOUND ->
             "${schedule.formattedStartTime()} — ${schedule.formattedEndTime()}"
@@ -1220,7 +1228,7 @@ private fun ScheduleGlassRow(
                 text = timeText,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (schedule.enabled) InkPrimary else InkSecondary,
+                color = if (schedule.enabled) palette.inkPrimary else palette.inkSecondary,
                 style = TextStyle(
                     fontFeatureSettings = "tnum",
                     letterSpacing = (-0.5).sp
@@ -1230,7 +1238,7 @@ private fun ScheduleGlassRow(
             Text(
                 text = subtitleText,
                 fontSize = 13.sp,
-                color = if (schedule.enabled) InkSecondary else InkMuted,
+                color = if (schedule.enabled) palette.inkSecondary else palette.inkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
