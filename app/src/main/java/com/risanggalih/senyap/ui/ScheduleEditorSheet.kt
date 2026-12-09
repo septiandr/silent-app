@@ -151,7 +151,7 @@ fun ScheduleEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = SignalVermilion,
-                    unfocusedBorderColor = palette.divider,
+                    unfocusedBorderColor = palette.hairlineStrong,
                     focusedTextColor = palette.inkPrimary,
                     unfocusedTextColor = palette.inkPrimary,
                     focusedContainerColor = palette.canvas,
@@ -169,9 +169,9 @@ fun ScheduleEditorSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) SignalVermilion.copy(alpha = 0.18f) else palette.surfaceTrack)
+                            .background(if (selected) SignalVermilion.copy(alpha = 0.18f) else palette.surfaceSubtle)
                             .border(
-                                BorderStroke(1.dp, if (selected) SignalVermilion else palette.divider),
+                                BorderStroke(1.dp, if (selected) SignalVermilion else palette.hairline),
                                 RoundedCornerShape(6.dp)
                             )
                             .clickable {
@@ -206,7 +206,7 @@ fun ScheduleEditorSheet(
             }
 
             Spacer(Modifier.height(18.dp))
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+            HorizontalDivider(thickness = 1.dp, color = palette.hairline)
             Spacer(Modifier.height(16.dp))
 
             Text(
@@ -221,7 +221,7 @@ fun ScheduleEditorSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .background(palette.canvas)
-                    .border(BorderStroke(1.dp, palette.divider), RoundedCornerShape(8.dp))
+                    .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -235,11 +235,11 @@ fun ScheduleEditorSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) palette.surfaceTrack else Color.Transparent)
+                            .background(if (selected) palette.surfaceSubtle else Color.Transparent)
                             .then(
                                 if (selected) {
                                     Modifier.border(
-                                        BorderStroke(1.dp, palette.divider),
+                                        BorderStroke(1.dp, palette.hairlineStrong),
                                         RoundedCornerShape(6.dp)
                                     )
                                 } else {
@@ -346,7 +346,7 @@ fun ScheduleEditorSheet(
                             checkedTrackColor = SignalVermilion,
                             uncheckedThumbColor = palette.inkSecondary,
                             uncheckedTrackColor = palette.canvas,
-                            uncheckedBorderColor = palette.divider
+                            uncheckedBorderColor = palette.hairlineStrong
                         )
                     )
                 }
@@ -424,7 +424,7 @@ fun ScheduleEditorSheet(
                                     if (selected) SignalVermilion.copy(alpha = 0.14f) else palette.canvas
                                 )
                                 .border(
-                                    BorderStroke(1.dp, if (selected) SignalVermilion else palette.divider),
+                                    BorderStroke(1.dp, if (selected) SignalVermilion else palette.hairlineStrong),
                                     RoundedCornerShape(8.dp)
                                 )
                                 .clickable { silentTarget = target }
@@ -468,14 +468,14 @@ fun ScheduleEditorSheet(
                             checkedTrackColor = SignalVermilion,
                             uncheckedThumbColor = palette.inkSecondary,
                             uncheckedTrackColor = palette.canvas,
-                            uncheckedBorderColor = palette.divider
+                            uncheckedBorderColor = palette.hairlineStrong
                         )
                     )
                 }
             }
 
             Spacer(Modifier.height(18.dp))
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+            HorizontalDivider(thickness = 1.dp, color = palette.hairline)
             Spacer(Modifier.height(14.dp))
 
             Row(
@@ -525,7 +525,7 @@ fun ScheduleEditorSheet(
                             .clip(RoundedCornerShape(6.dp))
                             .background(if (active) SignalVermilion else palette.canvas)
                             .border(
-                                BorderStroke(1.dp, if (active) SignalVermilion else palette.divider),
+                                BorderStroke(1.dp, if (active) SignalVermilion else palette.hairlineStrong),
                                 RoundedCornerShape(6.dp)
                             )
                             .clickable {
@@ -555,7 +555,7 @@ fun ScheduleEditorSheet(
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.canvas)
-                        .border(BorderStroke(1.dp, palette.divider), RoundedCornerShape(8.dp))
+                        .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
                         .clickable(onClick = onDismiss)
                         .padding(vertical = 13.dp),
                     contentAlignment = Alignment.Center
@@ -625,7 +625,7 @@ private fun TimeBlockButton(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(palette.canvas)
-            .border(BorderStroke(1.dp, palette.divider), RoundedCornerShape(8.dp))
+            .border(BorderStroke(1.dp, palette.hairlineStrong), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
