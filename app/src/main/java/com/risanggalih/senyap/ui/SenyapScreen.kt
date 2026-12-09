@@ -79,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -122,7 +123,18 @@ private fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(20.dp)
 ): Modifier {
     val palette = SenyapColors.current
+    val elevationModifier = if (!palette.isDark) {
+        Modifier.shadow(
+            elevation = 8.dp,
+            shape = shape,
+            ambientColor = Color(0x1A0F172A),
+            spotColor = Color(0x140F172A)
+        )
+    } else {
+        Modifier
+    }
     return this
+        .then(elevationModifier)
         .clip(shape)
         .background(palette.glassPanelBrush)
         .border(BorderStroke(1.dp, palette.glassBorderBrush), shape)
@@ -612,23 +624,25 @@ private fun ControlTabContent(
         // Live precision clock (HH:mm:ss)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(top = 4.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.padding(top = 2.dp)
         ) {
             Text(
                 text = clockText,
-                fontSize = 24.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.inkPrimary,
                 style = TextStyle(
                     fontFeatureSettings = "tnum",
-                    letterSpacing = 1.2.sp
+                    letterSpacing = 1.4.sp
                 )
             )
             Text(
-                text = dateText,
-                fontSize = 12.sp,
-                color = palette.inkSecondary
+                text = dateText.uppercase(Locale("id", "ID")),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.2.sp,
+                color = palette.inkMuted
             )
         }
 
@@ -894,74 +908,80 @@ private fun ControlTabContent(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
+            // Smooth sliding 3-way frosted glass switcher: outer 16.dp, padding 4.dp -> inner 12.dp
+            val selectedIndex = when (currentMode) {
+                RingerTarget.NORMAL -> 0
+                RingerTarget.VIBRATE -> 1
+                RingerTarget.SILENT -> 2
+            }
+            val pillColor by animateColorAsState(
+                targetValue = when (currentMode) {
+                    RingerTarget.NORMAL -> SemanticSound
+                    RingerTarget.VIBRATE -> SemanticVibrate
+                    RingerTarget.SILENT -> SignalVermilion
+                },
+                animationSpec = tween(durationMillis = 200, easing = BetterUiEaseOut),
+                label = "modePillColor"
+            )
+
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glassSurface(RoundedCornerShape(16.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(4.dp)
             ) {
-                listOf(
-                    RingerTarget.NORMAL to "Bunyi",
-                    RingerTarget.VIBRATE to "Getar",
-                    RingerTarget.SILENT to "Senyap"
-                ).forEach { (target, label) ->
-                    val selected = currentMode == target
-                    val (interact, scale) = rememberPressScale()
-                    val activeBg by animateColorAsState(
-                        targetValue = when {
-                            !selected -> Color.Transparent
-                            target == RingerTarget.SILENT -> SignalVermilion
-                            target == RingerTarget.VIBRATE -> SemanticVibrate.copy(
-                                alpha = if (palette.isDark) 0.25f else 0.18f
-                            )
-                            else -> SemanticSound.copy(
-                                alpha = if (palette.isDark) 0.22f else 0.16f
-                            )
-                        },
-                        animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
-                        label = "segBg"
-                    )
-                    val activeBorder = when (target) {
-                        RingerTarget.SILENT -> SignalVermilion
-                        RingerTarget.VIBRATE -> SemanticVibrate.copy(alpha = 0.65f)
-                        RingerTarget.NORMAL -> SemanticSound.copy(alpha = 0.65f)
-                    }
-                    val textColor = when {
-                        selected && target == RingerTarget.SILENT -> Color.White
-                        selected -> palette.inkPrimary
-                        else -> palette.inkSecondary
-                    }
+                val segWidth = maxWidth / 3f
+                val segOffset by animateDpAsState(
+                    targetValue = segWidth * selectedIndex,
+                    animationSpec = tween(durationMillis = 220, easing = BetterUiEaseOut),
+                    label = "modeSlide"
+                )
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .scale(scale)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(activeBg)
-                            .then(
-                                if (selected) {
-                                    Modifier.border(
-                                        BorderStroke(1.dp, activeBorder),
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable(
-                                interactionSource = interact,
-                                indication = null
-                            ) { onSelectMode(target) }
-                            .padding(vertical = 13.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = 13.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = textColor
+                Box(
+                    modifier = Modifier
+                        .offset(x = segOffset)
+                        .width(segWidth)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(pillColor)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(
+                        RingerTarget.NORMAL to "Bunyi",
+                        RingerTarget.VIBRATE to "Getar",
+                        RingerTarget.SILENT to "Senyap"
+                    ).forEach { (target, label) ->
+                        val selected = currentMode == target
+                        val (interact, scale) = rememberPressScale()
+                        val textColor by animateColorAsState(
+                            targetValue = if (selected) Color.White else palette.inkSecondary,
+                            animationSpec = tween(durationMillis = 150, easing = BetterUiEaseOut),
+                            label = "segText"
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .scale(scale)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(
+                                    interactionSource = interact,
+                                    indication = null
+                                ) { onSelectMode(target) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = textColor
+                            )
+                        }
                     }
                 }
             }
@@ -989,16 +1009,26 @@ private fun ControlTabContent(
                         ) {
                             if (timerActive) onCancelQuickTimer() else onOpenQuickTimer()
                         }
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Timer,
-                        contentDescription = null,
-                        tint = if (timerActive) SignalVermilion else palette.inkSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (timerActive) SignalVermilion.copy(alpha = 0.16f) else palette.dialTickMinor.copy(alpha = 0.5f)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Timer,
+                            contentDescription = null,
+                            tint = if (timerActive) SignalVermilion else palette.inkSecondary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                     Column {
                         Text(
                             text = if (timerActive) {
@@ -1006,10 +1036,10 @@ private fun ControlTabContent(
                                     .format(Date(quickTimerEndMillis))
                                 "Hingga $endStr"
                             } else {
-                                "Senyap Cepat"
+                                "Timer Cepat"
                             },
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (timerActive) SignalVermilion else palette.inkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1037,27 +1067,37 @@ private fun ControlTabContent(
                             indication = null,
                             enabled = holidayNameToday == null || isTodayCustomOff
                         ) { onToggleTodayOff() }
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.EventAvailable,
-                        contentDescription = null,
-                        tint = if (offActive) SemanticSound else palette.inkSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (offActive) SemanticSound.copy(alpha = 0.16f) else palette.dialTickMinor.copy(alpha = 0.5f)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.EventAvailable,
+                            contentDescription = null,
+                            tint = if (offActive) SemanticSound else palette.inkSecondary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                     Column {
                         Text(
-                            text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tanggal Merah" else "Cuti Hari Ini",
+                            text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tgl Merah" else "Mode Cuti",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (offActive) SemanticSound else palette.inkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (offActive) "Kantor bunyi" else "Liburkan hari ini",
+                            text = if (offActive) "Kantor bunyi" else "Libur hari ini",
                             fontSize = 11.sp,
                             color = palette.inkMuted,
                             maxLines = 1,
