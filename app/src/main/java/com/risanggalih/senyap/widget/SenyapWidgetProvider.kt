@@ -55,6 +55,10 @@ class SenyapWidgetProvider : AppWidgetProvider() {
                 updateAllWidgets(context)
             }
             AudioManager.RINGER_MODE_CHANGED_ACTION -> {
+                com.risanggalih.senyap.audio.LauncherIconManager.syncIcon(
+                    context,
+                    RingerController.getCurrentRingerTarget(context)
+                )
                 updateAllWidgets(context)
             }
         }

@@ -84,6 +84,7 @@ object RingerController {
             }
         }
 
+        LauncherIconManager.syncIcon(context, target)
         SenyapWidgetProvider.updateAllWidgets(context)
         return RingerResult.Success(target)
     }

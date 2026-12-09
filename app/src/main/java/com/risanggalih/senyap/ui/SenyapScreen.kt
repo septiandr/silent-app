@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,6 +140,7 @@ fun SenyapScreen(
     onToggleSchedule: (String, Boolean) -> Unit,
     onSaveSchedule: (SilentSchedule) -> Unit,
     onDeleteSchedule: (String) -> Unit,
+    onApplyOfficeTemplate: () -> Unit,
     onRequestDndPermission: () -> Unit,
     onRequestExactAlarmPermission: () -> Unit
 ) {
@@ -350,7 +352,8 @@ fun SenyapScreen(
                         onAddSchedule = {
                             editingSchedule = null
                             showEditor = true
-                        }
+                        },
+                        onApplyOfficeTemplate = onApplyOfficeTemplate
                     )
                 }
             }
@@ -508,9 +511,9 @@ private fun ControlTabContent(
     }
 
     val tapHint = if (currentMode == RingerTarget.NORMAL) {
-        "Ketuk untuk Senyap"
+        "Ketuk · Senyap"
     } else {
-        "Ketuk untuk Bunyikan"
+        "Ketuk · Bunyikan"
     }
 
     Column(
@@ -526,7 +529,7 @@ private fun ControlTabContent(
         val (orbInteract, orbScale) = rememberPressScale()
         Box(
             modifier = Modifier
-                .size(216.dp)
+                .size(228.dp)
                 .scale(orbScale)
                 .clip(CircleShape)
                 .clickable(
@@ -586,8 +589,9 @@ private fun ControlTabContent(
             // Frosted inner glass disc
             Column(
                 modifier = Modifier
-                    .size(164.dp)
-                    .glassSurface(CircleShape),
+                    .size(176.dp)
+                    .glassSurface(CircleShape)
+                    .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -597,7 +601,7 @@ private fun ControlTabContent(
                     tint = primaryGlow,
                     modifier = Modifier.size(30.dp)
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = modeLabel,
                     fontSize = 28.sp,
@@ -605,11 +609,13 @@ private fun ControlTabContent(
                     letterSpacing = (-0.6).sp,
                     color = InkPrimary
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = tapHint,
                     fontSize = 11.sp,
-                    color = InkSecondary
+                    color = InkSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
                 )
             }
         }
@@ -805,7 +811,8 @@ private fun ScheduleTabContent(
     schedules: List<SilentSchedule>,
     onToggleSchedule: (String, Boolean) -> Unit,
     onEditSchedule: (SilentSchedule) -> Unit,
-    onAddSchedule: () -> Unit
+    onAddSchedule: () -> Unit,
+    onApplyOfficeTemplate: () -> Unit
 ) {
     val upcomingHolidays = remember {
         HolidayCalendar.upcomingHolidays(System.currentTimeMillis(), limit = 3)
@@ -865,6 +872,44 @@ private fun ScheduleTabContent(
                         color = Color.White
                     )
                 }
+            }
+        }
+
+        item {
+            val (tplInteract, tplScale) = rememberPressScale()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .scale(tplScale)
+                    .glassSurface(RoundedCornerShape(16.dp))
+                    .clickable(
+                        interactionSource = tplInteract,
+                        indication = null,
+                        onClick = onApplyOfficeTemplate
+                    )
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "Template Kantor (08–12 & 13–17)",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "Senin–Jumat · Istirahat 12–13 bunyi · Libur tetap bunyi",
+                        fontSize = 11.sp,
+                        color = InkSecondary
+                    )
+                }
+                Text(
+                    text = "Terapkan",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SignalVermilion
+                )
             }
         }
 

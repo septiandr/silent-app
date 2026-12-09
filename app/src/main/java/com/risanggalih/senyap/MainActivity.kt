@@ -136,6 +136,52 @@ class MainActivity : ComponentActivity() {
                         SenyapWidgetProvider.updateAllWidgets(this)
                         refreshState()
                     },
+                    onApplyOfficeTemplate = {
+                        val weekdays = setOf(
+                            java.util.Calendar.MONDAY,
+                            java.util.Calendar.TUESDAY,
+                            java.util.Calendar.WEDNESDAY,
+                            java.util.Calendar.THURSDAY,
+                            java.util.Calendar.FRIDAY
+                        )
+                        val morning = SilentSchedule(
+                            id = "template_office_morning",
+                            name = "Kantor Pagi",
+                            actionType = com.risanggalih.senyap.model.ScheduleActionType.RANGE_SILENT_TO_SOUND,
+                            silentTarget = RingerTarget.SILENT,
+                            startHour = 8,
+                            startMinute = 0,
+                            endHour = 12,
+                            endMinute = 0,
+                            skipHolidays = true,
+                            daysOfWeek = weekdays,
+                            enabled = true
+                        )
+                        val afternoon = SilentSchedule(
+                            id = "template_office_afternoon",
+                            name = "Kantor Siang",
+                            actionType = com.risanggalih.senyap.model.ScheduleActionType.RANGE_SILENT_TO_SOUND,
+                            silentTarget = RingerTarget.SILENT,
+                            startHour = 13,
+                            startMinute = 0,
+                            endHour = 17,
+                            endMinute = 0,
+                            skipHolidays = true,
+                            daysOfWeek = weekdays,
+                            enabled = true
+                        )
+                        repository.upsertSchedule(afternoon)
+                        repository.upsertSchedule(morning)
+                        ScheduleAlarmManager.scheduleAlarms(this, morning)
+                        ScheduleAlarmManager.scheduleAlarms(this, afternoon)
+                        SenyapWidgetProvider.updateAllWidgets(this)
+                        refreshState()
+                        Toast.makeText(
+                            this,
+                            "Template Kantor 08:00–12:00 & 13:00–17:00 aktif",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
                     onRequestDndPermission = {
                         RingerController.openDndSettings(this)
                     },
@@ -166,7 +212,9 @@ class MainActivity : ComponentActivity() {
         val customOffDays = repository.getCustomOffDays()
         val todayKey = HolidayCalendar.dateKey(now)
 
-        currentMode = RingerController.getCurrentRingerTarget(this)
+        val mode = RingerController.getCurrentRingerTarget(this)
+        com.risanggalih.senyap.audio.LauncherIconManager.syncIcon(this, mode)
+        currentMode = mode
         hasDndPermission = RingerController.hasDndPermission(this)
         canExactAlarm = ScheduleAlarmManager.canScheduleExactAlarms(this)
         quickTimerEndMillis = repository.getQuickTimerEndMillis()
