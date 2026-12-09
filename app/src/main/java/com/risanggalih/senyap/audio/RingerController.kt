@@ -7,6 +7,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -134,11 +135,27 @@ object RingerController {
             if (!vibrator.hasVibrator()) return
 
             val effect = if (doublePulse) {
-                VibrationEffect.createWaveform(longArrayOf(0L, 55L, 55L, 55L), -1)
+                VibrationEffect.createWaveform(
+                    longArrayOf(0L, 120L, 80L, 120L),
+                    intArrayOf(0, 255, 0, 255),
+                    -1
+                )
             } else {
-                VibrationEffect.createOneShot(50L, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(140L, 255)
             }
-            vibrator.vibrate(effect)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val attrs = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
+                vibrator.vibrate(effect, attrs)
+            } else {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                vibrator.vibrate(effect, attrs)
+            }
         }
     }
 
