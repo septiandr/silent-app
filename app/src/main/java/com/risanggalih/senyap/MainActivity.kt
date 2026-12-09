@@ -1,0 +1,153 @@
+package com.risanggalih.senyap
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.risanggalih.senyap.audio.RingerController
+import com.risanggalih.senyap.audio.RingerResult
+import com.risanggalih.senyap.data.ScheduleRepository
+import com.risanggalih.senyap.model.RingerTarget
+import com.risanggalih.senyap.model.SilentSchedule
+import com.risanggalih.senyap.scheduler.ScheduleAlarmManager
+import com.risanggalih.senyap.ui.SenyapScreen
+import com.risanggalih.senyap.ui.theme.SenyapTheme
+import com.risanggalih.senyap.widget.SenyapWidgetProvider
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var repository: ScheduleRepository
+
+    private var currentMode by mutableStateOf(RingerTarget.NORMAL)
+    private var hasDndPermission by mutableStateOf(false)
+    private var canExactAlarm by mutableStateOf(true)
+    private var quickTimerEndMillis by mutableLongStateOf(0L)
+    private var schedules by mutableStateOf<List<SilentSchedule>>(emptyList())
+
+    private val ringerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshState()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        repository = ScheduleRepository(this)
+        refreshState()
+
+        setContent {
+            SenyapTheme {
+                SenyapScreen(
+                    currentMode = currentMode,
+                    hasDndPermission = hasDndPermission,
+                    canExactAlarm = canExactAlarm,
+                    quickTimerEndMillis = quickTimerEndMillis,
+                    schedules = schedules,
+                    onSelectMode = { target ->
+                        if (target == RingerTarget.NORMAL) {
+                            ScheduleAlarmManager.cancelQuickTimer(this)
+                        }
+                        when (RingerController.setRingerTarget(this, target)) {
+                            is RingerResult.NeedsDndPermission -> {
+                                Toast.makeText(
+                                    this,
+                                    "Aktifkan izin Jangan Ganggu (DND) terlebih dahulu",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                RingerController.openDndSettings(this)
+                            }
+                            is RingerResult.Success -> refreshState()
+                        }
+                    },
+                    onStartQuickTimer = { minutes ->
+                        val result = RingerController.setRingerTarget(this, RingerTarget.SILENT)
+                        if (result is RingerResult.NeedsDndPermission) {
+                            Toast.makeText(
+                                this,
+                                "Aktifkan izin Jangan Ganggu (DND) terlebih dahulu",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            RingerController.openDndSettings(this)
+                        } else {
+                            ScheduleAlarmManager.scheduleQuickTimer(this, minutes)
+                            refreshState()
+                        }
+                    },
+                    onCancelQuickTimer = {
+                        ScheduleAlarmManager.cancelQuickTimer(this)
+                        RingerController.setRingerTarget(this, RingerTarget.NORMAL)
+                        refreshState()
+                    },
+                    onToggleSchedule = { id, enabled ->
+                        val updated = repository.toggleSchedule(id, enabled)
+                        val target = updated.firstOrNull { it.id == id }
+                        if (target != null) {
+                            if (enabled) {
+                                ScheduleAlarmManager.scheduleAlarms(this, target)
+                            } else {
+                                ScheduleAlarmManager.cancelScheduleAlarms(this, id)
+                            }
+                        }
+                        SenyapWidgetProvider.updateAllWidgets(this)
+                        refreshState()
+                    },
+                    onSaveSchedule = { schedule ->
+                        repository.upsertSchedule(schedule)
+                        if (schedule.enabled) {
+                            ScheduleAlarmManager.scheduleAlarms(this, schedule)
+                        } else {
+                            ScheduleAlarmManager.cancelScheduleAlarms(this, schedule.id)
+                        }
+                        SenyapWidgetProvider.updateAllWidgets(this)
+                        refreshState()
+                    },
+                    onDeleteSchedule = { id ->
+                        ScheduleAlarmManager.cancelScheduleAlarms(this, id)
+                        repository.deleteSchedule(id)
+                        SenyapWidgetProvider.updateAllWidgets(this)
+                        refreshState()
+                    },
+                    onRequestDndPermission = {
+                        RingerController.openDndSettings(this)
+                    },
+                    onRequestExactAlarmPermission = {
+                        ScheduleAlarmManager.openExactAlarmSettings(this)
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        registerReceiver(
+            ringerReceiver,
+            IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+        )
+        refreshState()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        unregisterReceiver(ringerReceiver)
+    }
+
+    private fun refreshState() {
+        currentMode = RingerController.getCurrentRingerTarget(this)
+        hasDndPermission = RingerController.hasDndPermission(this)
+        canExactAlarm = ScheduleAlarmManager.canScheduleExactAlarms(this)
+        quickTimerEndMillis = repository.getQuickTimerEndMillis()
+        schedules = repository.getSchedules()
+    }
+}

@@ -1,0 +1,500 @@
+package com.risanggalih.senyap.ui
+
+import android.app.TimePickerDialog
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.risanggalih.senyap.model.RingerTarget
+import com.risanggalih.senyap.model.ScheduleActionType
+import com.risanggalih.senyap.model.SilentSchedule
+import com.risanggalih.senyap.ui.theme.CanvasObsidian
+import com.risanggalih.senyap.ui.theme.Hairline
+import com.risanggalih.senyap.ui.theme.HairlineStrong
+import com.risanggalih.senyap.ui.theme.InkPrimary
+import com.risanggalih.senyap.ui.theme.InkSecondary
+import com.risanggalih.senyap.ui.theme.SemanticSound
+import com.risanggalih.senyap.ui.theme.SignalVermilion
+import com.risanggalih.senyap.ui.theme.SurfaceElevated
+import com.risanggalih.senyap.ui.theme.SurfaceSubtle
+import java.util.Calendar
+import java.util.UUID
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScheduleEditorSheet(
+    initialSchedule: SilentSchedule?,
+    onDismiss: () -> Unit,
+    onSave: (SilentSchedule) -> Unit,
+    onDelete: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var name by remember { mutableStateOf(initialSchedule?.name ?: "") }
+    var actionType by remember {
+        mutableStateOf(initialSchedule?.actionType ?: ScheduleActionType.RANGE_SILENT_TO_SOUND)
+    }
+    var silentTarget by remember {
+        mutableStateOf(initialSchedule?.silentTarget ?: RingerTarget.SILENT)
+    }
+    var startHour by remember { mutableIntStateOf(initialSchedule?.startHour ?: 22) }
+    var startMinute by remember { mutableIntStateOf(initialSchedule?.startMinute ?: 0) }
+    var endHour by remember { mutableIntStateOf(initialSchedule?.endHour ?: 6) }
+    var endMinute by remember { mutableIntStateOf(initialSchedule?.endMinute ?: 0) }
+    var selectedDays by remember {
+        mutableStateOf(
+            initialSchedule?.daysOfWeek ?: setOf(
+                Calendar.MONDAY,
+                Calendar.TUESDAY,
+                Calendar.WEDNESDAY,
+                Calendar.THURSDAY,
+                Calendar.FRIDAY,
+                Calendar.SATURDAY,
+                Calendar.SUNDAY
+            )
+        )
+    }
+
+    val quickNames = listOf("Tidur Malam", "Rapat", "Ibadah", "Belajar", "Kerja")
+    val dayItems = listOf(
+        Calendar.MONDAY to "Sen",
+        Calendar.TUESDAY to "Sel",
+        Calendar.WEDNESDAY to "Rab",
+        Calendar.THURSDAY to "Kam",
+        Calendar.FRIDAY to "Jum",
+        Calendar.SATURDAY to "Sab",
+        Calendar.SUNDAY to "Min"
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = SurfaceElevated,
+        contentColor = InkPrimary,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (initialSchedule == null) "Jadwal Baru" else "Edit Jadwal",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = InkPrimary
+                )
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) {
+                        Text("Hapus", fontSize = 13.sp, color = SignalVermilion)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Nama Jadwal", fontSize = 12.sp) },
+                placeholder = { Text("Misal: Tidur Malam") },
+                singleLine = true,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = SignalVermilion,
+                    unfocusedBorderColor = HairlineStrong,
+                    focusedTextColor = InkPrimary,
+                    unfocusedTextColor = InkPrimary,
+                    focusedContainerColor = CanvasObsidian,
+                    unfocusedContainerColor = CanvasObsidian
+                )
+            )
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                quickNames.forEach { preset ->
+                    val selected = name == preset
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) SignalVermilion.copy(alpha = 0.18f) else SurfaceSubtle)
+                            .border(
+                                BorderStroke(1.dp, if (selected) SignalVermilion else Hairline),
+                                RoundedCornerShape(6.dp)
+                            )
+                            .clickable { name = preset }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = preset,
+                            fontSize = 12.sp,
+                            color = if (selected) SignalVermilion else InkSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(thickness = 1.dp, color = Hairline)
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "TIPE JADWAL",
+                style = MaterialTheme.typography.labelSmall,
+                color = InkSecondary
+            )
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CanvasObsidian)
+                    .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf(
+                    ScheduleActionType.RANGE_SILENT_TO_SOUND to "Rentang",
+                    ScheduleActionType.SILENT_ONLY to "Silent",
+                    ScheduleActionType.SOUND_ONLY to "Bunyi"
+                ).forEach { (type, shortLabel) ->
+                    val selected = actionType == type
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) SurfaceSubtle else Color.Transparent)
+                            .then(
+                                if (selected) {
+                                    Modifier.border(
+                                        BorderStroke(1.dp, HairlineStrong),
+                                        RoundedCornerShape(6.dp)
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .clickable { actionType = type }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = shortLabel,
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) InkPrimary else InkSecondary
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = actionType.description,
+                fontSize = 12.sp,
+                color = InkSecondary
+            )
+
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TimeBlockButton(
+                    label = when (actionType) {
+                        ScheduleActionType.RANGE_SILENT_TO_SOUND -> "MULAI SILENT"
+                        ScheduleActionType.SILENT_ONLY -> "JAM SILENT"
+                        ScheduleActionType.SOUND_ONLY -> "JAM BUNYI"
+                    },
+                    hour = startHour,
+                    minute = startMinute,
+                    labelColor = InkSecondary,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        TimePickerDialog(
+                            context,
+                            { _, h, m ->
+                                startHour = h
+                                startMinute = m
+                            },
+                            startHour,
+                            startMinute,
+                            true
+                        ).show()
+                    }
+                )
+
+                if (actionType == ScheduleActionType.RANGE_SILENT_TO_SOUND) {
+                    TimeBlockButton(
+                        label = "KEMBALI BUNYI",
+                        hour = endHour,
+                        minute = endMinute,
+                        labelColor = SemanticSound,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            TimePickerDialog(
+                                context,
+                                { _, h, m ->
+                                    endHour = h
+                                    endMinute = m
+                                },
+                                endHour,
+                                endMinute,
+                                true
+                            ).show()
+                        }
+                    )
+                }
+            }
+
+            if (actionType != ScheduleActionType.SOUND_ONLY) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = "MODE HENING",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        RingerTarget.SILENT to "Senyap Total",
+                        RingerTarget.VIBRATE to "Getar Saja"
+                    ).forEach { (target, label) ->
+                        val selected = silentTarget == target
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    if (selected) SignalVermilion.copy(alpha = 0.14f) else CanvasObsidian
+                                )
+                                .border(
+                                    BorderStroke(1.dp, if (selected) SignalVermilion else HairlineStrong),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { silentTarget = target }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (selected) SignalVermilion else InkSecondary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(thickness = 1.dp, color = Hairline)
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "HARI AKTIF",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Setiap hari",
+                        fontSize = 12.sp,
+                        color = SignalVermilion,
+                        modifier = Modifier.clickable {
+                            selectedDays = dayItems.map { it.first }.toSet()
+                        }
+                    )
+                    Text(
+                        text = "Sekali",
+                        fontSize = 12.sp,
+                        color = InkSecondary,
+                        modifier = Modifier.clickable { selectedDays = emptySet() }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                dayItems.forEach { (dayConst, label) ->
+                    val active = selectedDays.contains(dayConst)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (active) SignalVermilion else CanvasObsidian)
+                            .border(
+                                BorderStroke(1.dp, if (active) SignalVermilion else HairlineStrong),
+                                RoundedCornerShape(6.dp)
+                            )
+                            .clickable {
+                                selectedDays =
+                                    if (active) selectedDays - dayConst else selectedDays + dayConst
+                            }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            color = if (active) Color.White else InkSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CanvasObsidian)
+                        .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Batal", fontSize = 14.sp, color = InkSecondary)
+                }
+                Button(
+                    onClick = {
+                        val finalName = name.trim().ifEmpty {
+                            when (actionType) {
+                                ScheduleActionType.RANGE_SILENT_TO_SOUND -> "Jadwal Silent"
+                                ScheduleActionType.SILENT_ONLY -> "Silent Terjadwal"
+                                ScheduleActionType.SOUND_ONLY -> "Bunyi Terjadwal"
+                            }
+                        }
+                        onSave(
+                            SilentSchedule(
+                                id = initialSchedule?.id ?: UUID.randomUUID().toString(),
+                                name = finalName,
+                                actionType = actionType,
+                                silentTarget = silentTarget,
+                                startHour = startHour,
+                                startMinute = startMinute,
+                                endHour = endHour,
+                                endMinute = endMinute,
+                                daysOfWeek = selectedDays,
+                                enabled = initialSchedule?.enabled ?: true
+                            )
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SignalVermilion,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(
+                        text = "Simpan",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeBlockButton(
+    label: String,
+    hour: Int,
+    minute: Int,
+    labelColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(CanvasObsidian)
+            .border(BorderStroke(1.dp, HairlineStrong), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.1.sp,
+            color = labelColor
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = String.format("%02d:%02d", hour, minute),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = InkPrimary,
+            style = TextStyle(fontFeatureSettings = "tnum")
+        )
+    }
+}

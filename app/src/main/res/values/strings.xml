@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Senyap</string>
+    <string name="widget_name">Senyap Quick Toggle</string>
+    <string name="widget_description">Klik sekali untuk mengubah HP ke mode Silent atau Bunyi</string>
+</resources>
