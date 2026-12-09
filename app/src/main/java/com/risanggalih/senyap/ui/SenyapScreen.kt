@@ -19,9 +19,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -520,132 +522,144 @@ private fun ControlTabContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(4.dp))
-
-        // Centerpiece Interactive Acoustic Orb
-        val (orbInteract, orbScale) = rememberPressScale()
+        // Centerpiece Interactive Acoustic Orb balanced in upper canvas
         Box(
             modifier = Modifier
-                .size(228.dp)
-                .scale(orbScale)
-                .clip(CircleShape)
-                .clickable(
-                    interactionSource = orbInteract,
-                    indication = null
-                ) {
-                    val target = if (currentMode == RingerTarget.NORMAL) {
-                        RingerTarget.SILENT
-                    } else {
-                        RingerTarget.NORMAL
-                    }
-                    onSelectMode(target)
-                },
+                .fillMaxWidth()
+                .weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val outerR = size.minDimension / 2f - 4.dp.toPx()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                val (orbInteract, orbScale) = rememberPressScale()
+                Box(
+                    modifier = Modifier
+                        .size(224.dp)
+                        .scale(orbScale)
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = orbInteract,
+                            indication = null
+                        ) {
+                            val target = if (currentMode == RingerTarget.NORMAL) {
+                                RingerTarget.SILENT
+                            } else {
+                                RingerTarget.NORMAL
+                            }
+                            onSelectMode(target)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val outerR = size.minDimension / 2f - 4.dp.toPx()
 
-                // Precision dial ticks around the perimeter
-                val tickCount = 36
-                for (i in 0 until tickCount) {
-                    val angleRad = Math.toRadians((i * 360.0 / tickCount) - 90.0)
-                    val isMajor = i % 3 == 0
-                    val innerR = outerR - if (isMajor) 10.dp.toPx() else 5.dp.toPx()
-                    val start = Offset(
-                        center.x + (innerR * cos(angleRad)).toFloat(),
-                        center.y + (innerR * sin(angleRad)).toFloat()
-                    )
-                    val end = Offset(
-                        center.x + (outerR * cos(angleRad)).toFloat(),
-                        center.y + (outerR * sin(angleRad)).toFloat()
-                    )
-                    drawLine(
-                        color = if (isMajor) primaryGlow.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                        start = start,
-                        end = end,
-                        strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
+                        val tickCount = 36
+                        for (i in 0 until tickCount) {
+                            val angleRad = Math.toRadians((i * 360.0 / tickCount) - 90.0)
+                            val isMajor = i % 3 == 0
+                            val innerR = outerR - if (isMajor) 10.dp.toPx() else 5.dp.toPx()
+                            val start = Offset(
+                                center.x + (innerR * cos(angleRad)).toFloat(),
+                                center.y + (innerR * sin(angleRad)).toFloat()
+                            )
+                            val end = Offset(
+                                center.x + (outerR * cos(angleRad)).toFloat(),
+                                center.y + (outerR * sin(angleRad)).toFloat()
+                            )
+                            drawLine(
+                                color = if (isMajor) primaryGlow.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                start = start,
+                                end = end,
+                                strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                colors = listOf(
+                                    primaryGlow.copy(alpha = 0.85f),
+                                    secondaryGlow.copy(alpha = 0.45f),
+                                    primaryGlow.copy(alpha = 0.85f)
+                                )
+                            ),
+                            radius = outerR - 18.dp.toPx(),
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .size(172.dp)
+                            .glassSurface(CircleShape)
+                            .padding(horizontal = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = modeIcon,
+                            contentDescription = modeLabel,
+                            tint = primaryGlow,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = modeLabel,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.6).sp,
+                            color = InkPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = tapHint,
+                            fontSize = 11.sp,
+                            color = InkSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
                 }
 
-                // Luminous ring
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            primaryGlow.copy(alpha = 0.85f),
-                            secondaryGlow.copy(alpha = 0.45f),
-                            primaryGlow.copy(alpha = 0.85f)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (holidayNameToday != null) {
+                        Text(
+                            text = "Tanggal Merah · $holidayNameToday",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SemanticSound,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    ),
-                    radius = outerR - 18.dp.toPx(),
-                    style = Stroke(width = 2.dp.toPx())
-                )
+                    }
+                    Text(
+                        text = nextSummary?.let { "Berikutnya: $it" } ?: "Tidak ada jadwal aktif",
+                        fontSize = 13.sp,
+                        color = InkSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-
-            // Frosted inner glass disc
-            Column(
-                modifier = Modifier
-                    .size(176.dp)
-                    .glassSurface(CircleShape)
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = modeIcon,
-                    contentDescription = modeLabel,
-                    tint = primaryGlow,
-                    modifier = Modifier.size(30.dp)
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = modeLabel,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.6).sp,
-                    color = InkPrimary
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = tapHint,
-                    fontSize = 11.sp,
-                    color = InkSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-        }
-
-        // Next schedule / holiday status pill
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (holidayNameToday != null) {
-                Text(
-                    text = "Tanggal Merah · $holidayNameToday",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SemanticSound
-                )
-            }
-            Text(
-                text = nextSummary?.let { "Jadwal berikutnya: $it" } ?: "Tidak ada jadwal aktif",
-                fontSize = 13.sp,
-                color = InkSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
 
         // Bottom controls area inside Kontrol tab
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Concentric 3-way frosted glass switcher: outer 16.dp, padding 4.dp -> inner 12.dp
             Row(
@@ -717,13 +731,16 @@ private fun ControlTabContent(
             val offActive = isTodayCustomOff || holidayNameToday != null
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val (timerInteract, timerScale) = rememberPressScale()
                 Row(
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .scale(timerScale)
                         .glassSurface(RoundedCornerShape(16.dp))
                         .clickable(
@@ -732,7 +749,7 @@ private fun ControlTabContent(
                         ) {
                             if (timerActive) onCancelQuickTimer() else onOpenQuickTimer()
                         }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -754,12 +771,16 @@ private fun ControlTabContent(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (timerActive) SignalVermilion else InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                         Text(
                             text = if (timerActive) "Ketuk batal" else "15m – 2 jam",
                             fontSize = 11.sp,
-                            color = InkMuted
+                            color = InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -768,6 +789,7 @@ private fun ControlTabContent(
                 Row(
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .scale(offScale)
                         .glassSurface(RoundedCornerShape(16.dp))
                         .clickable(
@@ -775,7 +797,7 @@ private fun ControlTabContent(
                             indication = null,
                             enabled = holidayNameToday == null || isTodayCustomOff
                         ) { onToggleTodayOff() }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -790,19 +812,21 @@ private fun ControlTabContent(
                             text = if (isTodayCustomOff) "Cuti Aktif" else if (holidayNameToday != null) "Tanggal Merah" else "Cuti Hari Ini",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (offActive) SemanticSound else InkPrimary
+                            color = if (offActive) SemanticSound else InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (offActive) "Kantor tetap bunyi" else "Liburkan hari ini",
                             fontSize = 11.sp,
-                            color = InkMuted
+                            color = InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
-
-        Spacer(Modifier.height(4.dp))
     }
 }
 
@@ -904,12 +928,23 @@ private fun ScheduleTabContent(
                         color = InkSecondary
                     )
                 }
-                Text(
-                    text = "Terapkan",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SignalVermilion
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SignalVermilion.copy(alpha = 0.16f))
+                        .border(
+                            BorderStroke(1.dp, SignalVermilion.copy(alpha = 0.45f)),
+                            RoundedCornerShape(10.dp)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Terapkan",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SignalVermilion
+                    )
+                }
             }
         }
 
@@ -1019,9 +1054,10 @@ private fun FloatingGlassNav(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit
 ) {
-    // Outer 20.dp, padding 4.dp -> inner 16.dp (better-ui concentric radii)
+    // Symmetrical equal-width tabs inside 20.dp outer / 4.dp padding -> 16.dp inner
     Row(
         modifier = Modifier
+            .fillMaxWidth()
             .glassSurface(RoundedCornerShape(20.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1040,6 +1076,7 @@ private fun FloatingGlassNav(
             )
             Row(
                 modifier = Modifier
+                    .weight(1f)
                     .scale(scale)
                     .clip(RoundedCornerShape(16.dp))
                     .background(bg)
@@ -1057,9 +1094,9 @@ private fun FloatingGlassNav(
                         interactionSource = interact,
                         indication = null
                     ) { onSelectTab(index) }
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = icon,
@@ -1067,6 +1104,7 @@ private fun FloatingGlassNav(
                     tint = if (selected) InkPrimary else InkMuted,
                     modifier = Modifier.size(17.dp)
                 )
+                Spacer(Modifier.width(7.dp))
                 Text(
                     text = label,
                     fontSize = 13.sp,
