@@ -81,10 +81,13 @@ fun SenyapScreen(
     hasDndPermission: Boolean,
     canExactAlarm: Boolean,
     quickTimerEndMillis: Long,
+    holidayNameToday: String?,
+    isTodayCustomOff: Boolean,
     schedules: List<SilentSchedule>,
     onSelectMode: (RingerTarget) -> Unit,
     onStartQuickTimer: (Int) -> Unit,
     onCancelQuickTimer: () -> Unit,
+    onToggleTodayOff: () -> Unit,
     onToggleSchedule: (String, Boolean) -> Unit,
     onSaveSchedule: (SilentSchedule) -> Unit,
     onDeleteSchedule: (String) -> Unit,
@@ -200,6 +203,15 @@ fun SenyapScreen(
             }
 
             item {
+                HolidayOverrideStrip(
+                    holidayNameToday = holidayNameToday,
+                    isTodayCustomOff = isTodayCustomOff,
+                    onToggleTodayOff = onToggleTodayOff
+                )
+                HorizontalDivider(thickness = 1.dp, color = Hairline)
+            }
+
+            item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -236,7 +248,7 @@ fun SenyapScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Ketuk + di kanan bawah untuk menjadwalkan jam silent dan bunyi otomatis.",
+                            text = "Ketuk + di kanan bawah untuk menjadwalkan jam kantor, istirahat, dan pulang.",
                             fontSize = 13.sp,
                             color = InkSecondary
                         )
@@ -279,6 +291,68 @@ fun SenyapScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun HolidayOverrideStrip(
+    holidayNameToday: String?,
+    isTodayCustomOff: Boolean,
+    onToggleTodayOff: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (holidayNameToday != null || isTodayCustomOff) SurfaceElevated else CanvasObsidian)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            if (holidayNameToday != null && !isTodayCustomOff) {
+                Text(
+                    text = "Tanggal Merah: $holidayNameToday",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SemanticSound
+                )
+                Text(
+                    text = "Jadwal kantor otomatis dilewati · HP tetap Bunyi",
+                    fontSize = 12.sp,
+                    color = InkSecondary
+                )
+            } else {
+                Text(
+                    text = "Mode Cuti / Libur Hari Ini",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = InkPrimary
+                )
+                Text(
+                    text = if (isTodayCustomOff) {
+                        "Aktif · Jadwal silent kantor dilewati hari ini"
+                    } else {
+                        "Aktifkan jika hari ini libur/cuti agar HP tetap bunyi"
+                    },
+                    fontSize = 12.sp,
+                    color = if (isTodayCustomOff) SemanticSound else InkSecondary
+                )
+            }
+        }
+
+        if (holidayNameToday == null || isTodayCustomOff) {
+            Switch(
+                checked = isTodayCustomOff,
+                onCheckedChange = { onToggleTodayOff() },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = SemanticSound,
+                    uncheckedThumbColor = InkSecondary,
+                    uncheckedTrackColor = SurfaceElevated,
+                    uncheckedBorderColor = HairlineStrong
+                )
+            )
+        }
     }
 }
 
@@ -438,7 +512,6 @@ private fun AcousticControlSection(
 
         Spacer(Modifier.height(20.dp))
 
-        // Tactile 3-position hardware-style segmented selector
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -500,7 +573,6 @@ private fun AcousticControlSection(
 
         Spacer(Modifier.height(18.dp))
 
-        // Quick Timer inline strip
         val now = System.currentTimeMillis()
         if (quickTimerEndMillis > now) {
             val endStr = remember(quickTimerEndMillis) {
@@ -574,16 +646,19 @@ private fun ScheduleLedgerRow(
     val timeText = when (schedule.actionType) {
         ScheduleActionType.RANGE_SILENT_TO_SOUND ->
             "${schedule.formattedStartTime()} — ${schedule.formattedEndTime()}"
-        ScheduleActionType.SILENT_ONLY ->
-            schedule.formattedStartTime()
-        ScheduleActionType.SOUND_ONLY ->
+        ScheduleActionType.SILENT_ONLY, ScheduleActionType.SOUND_ONLY ->
             schedule.formattedStartTime()
     }
 
-    val actionTag = when (schedule.actionType) {
-        ScheduleActionType.RANGE_SILENT_TO_SOUND -> "${schedule.silentTarget.labelId} → Bunyi"
-        ScheduleActionType.SILENT_ONLY -> "Set ${schedule.silentTarget.labelId}"
-        ScheduleActionType.SOUND_ONLY -> "Set Bunyi"
+    val parts = buildList {
+        add(schedule.name)
+        if (schedule.hasBreak) {
+            add("Istirahat ${schedule.formattedBreakRange()}")
+        }
+        if (schedule.skipHolidays) {
+            add("Libur tetap bunyi")
+        }
+        add(schedule.formattedDays())
     }
 
     Row(
@@ -607,10 +682,10 @@ private fun ScheduleLedgerRow(
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "${schedule.name} · $actionTag · ${schedule.formattedDays()}",
+                text = parts.joinToString(" · "),
                 fontSize = 13.sp,
                 color = if (schedule.enabled) InkSecondary else InkMuted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

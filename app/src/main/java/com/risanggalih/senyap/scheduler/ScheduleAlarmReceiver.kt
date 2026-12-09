@@ -21,10 +21,9 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
             null
         }
 
-        RingerController.setRingerTarget(context, target, restoreVol)
-
         val repo = ScheduleRepository(context)
         if (isQuickTimer) {
+            RingerController.setRingerTarget(context, target, restoreVol)
             repo.clearQuickTimer()
             SenyapWidgetProvider.updateAllWidgets(context)
             return
@@ -34,7 +33,16 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
         val isEndEvent = intent.getBooleanExtra(ScheduleAlarmManager.EXTRA_IS_END_EVENT, false)
         val schedule = repo.getSchedules().firstOrNull { it.id == scheduleId } ?: return
 
-        // If one-time schedule finished its final event, disable it; otherwise reschedule next occurrence
+        val isHolidayToday = schedule.skipHolidays && HolidayCalendar.isOffDay(
+            millis = System.currentTimeMillis(),
+            customOffDays = repo.getCustomOffDays()
+        )
+
+        // Jika hari libur / tanggal merah / cuti, jangan ubah ke Silent/Getar
+        if (!isHolidayToday || target == RingerTarget.NORMAL) {
+            RingerController.setRingerTarget(context, target, restoreVol)
+        }
+
         if (schedule.daysOfWeek.isEmpty()) {
             val shouldDisable = when (schedule.actionType) {
                 ScheduleActionType.RANGE_SILENT_TO_SOUND -> isEndEvent

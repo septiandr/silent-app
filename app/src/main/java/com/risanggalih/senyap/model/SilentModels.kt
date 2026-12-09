@@ -33,6 +33,12 @@ data class SilentSchedule(
     val startMinute: Int,
     val endHour: Int = 6,
     val endMinute: Int = 0,
+    val hasBreak: Boolean = false,
+    val breakStartHour: Int = 12,
+    val breakStartMinute: Int = 0,
+    val breakEndHour: Int = 13,
+    val breakEndMinute: Int = 0,
+    val skipHolidays: Boolean = false,
     val daysOfWeek: Set<Int> = emptySet(), // Calendar.SUNDAY..Calendar.SATURDAY; empty = sekali jalan
     val enabled: Boolean = true,
     val restoreVolumePercent: Int? = null
@@ -40,6 +46,14 @@ data class SilentSchedule(
     fun formattedStartTime(): String = String.format("%02d:%02d", startHour, startMinute)
 
     fun formattedEndTime(): String = String.format("%02d:%02d", endHour, endMinute)
+
+    fun formattedBreakRange(): String = String.format(
+        "%02d:%02d–%02d:%02d",
+        breakStartHour,
+        breakStartMinute,
+        breakEndHour,
+        breakEndMinute
+    )
 
     fun formattedDays(): String {
         if (daysOfWeek.isEmpty()) return "Sekali jalan"

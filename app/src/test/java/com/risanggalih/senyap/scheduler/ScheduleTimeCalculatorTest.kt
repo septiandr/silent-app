@@ -122,4 +122,29 @@ class ScheduleTimeCalculatorTest {
         assertNotNull(summary)
         assertEquals("Getar 09:30 (Rapat Pagi)", summary)
     }
+
+    @Test
+    fun nextEventSummary_detectsBreakStartBeforeEnd() {
+        val now = calMillis(2026, Calendar.DECEMBER, 9, 10, 0)
+        val office = listOf(
+            SilentSchedule(
+                name = "Kantor",
+                actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND,
+                silentTarget = RingerTarget.SILENT,
+                startHour = 8,
+                startMinute = 0,
+                endHour = 17,
+                endMinute = 0,
+                hasBreak = true,
+                breakStartHour = 12,
+                breakStartMinute = 0,
+                breakEndHour = 13,
+                breakEndMinute = 0,
+                daysOfWeek = setOf(Calendar.WEDNESDAY),
+                enabled = true
+            )
+        )
+        val summary = ScheduleTimeCalculator.nextEventSummary(office, now)
+        assertEquals("Istirahat 12:00 (Kantor)", summary)
+    }
 }

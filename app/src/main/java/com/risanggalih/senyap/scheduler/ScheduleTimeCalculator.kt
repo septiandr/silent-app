@@ -39,7 +39,6 @@ object ScheduleTimeCalculator {
             }
         }
 
-        // Fallback (should never happen when daysOfWeek is valid)
         candidate.add(Calendar.DAY_OF_YEAR, 1)
         return candidate.timeInMillis
     }
@@ -49,7 +48,6 @@ object ScheduleTimeCalculator {
         val startTotal = schedule.startHour * 60 + schedule.startMinute
         val endTotal = schedule.endHour * 60 + schedule.endMinute
         return if (endTotal <= startTotal) {
-            // Crosses midnight: shift each active day forward by 1 day
             schedule.daysOfWeek.map { day ->
                 if (day == Calendar.SATURDAY) Calendar.SUNDAY else day + 1
             }.toSet()
@@ -65,33 +63,67 @@ object ScheduleTimeCalculator {
         var earliestTime = Long.MAX_VALUE
         var earliestLabel: String? = null
 
+        fun consider(timeMs: Long, label: String) {
+            if (timeMs < earliestTime) {
+                earliestTime = timeMs
+                earliestLabel = label
+            }
+        }
+
         for (s in enabled) {
             when (s.actionType) {
                 ScheduleActionType.RANGE_SILENT_TO_SOUND -> {
-                    val startMs = nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek)
-                    if (startMs < earliestTime) {
-                        earliestTime = startMs
-                        earliestLabel = "${s.silentTarget.labelId} ${s.formattedStartTime()} (${s.name})"
+                    consider(
+                        nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek),
+                        "${s.silentTarget.labelId} ${s.formattedStartTime()} (${s.name})"
+                    )
+                    if (s.hasBreak) {
+                        consider(
+                            nextTriggerMillis(
+                                nowMillis,
+                                s.breakStartHour,
+                                s.breakStartMinute,
+                                s.daysOfWeek
+                            ),
+                            String.format(
+                                "Istirahat %02d:%02d (%s)",
+                                s.breakStartHour,
+                                s.breakStartMinute,
+                                s.name
+                            )
+                        )
+                        consider(
+                            nextTriggerMillis(
+                                nowMillis,
+                                s.breakEndHour,
+                                s.breakEndMinute,
+                                s.daysOfWeek
+                            ),
+                            String.format(
+                                "%s %02d:%02d (%s)",
+                                s.silentTarget.labelId,
+                                s.breakEndHour,
+                                s.breakEndMinute,
+                                s.name
+                            )
+                        )
                     }
-                    val endMs = nextTriggerMillis(nowMillis, s.endHour, s.endMinute, endDaysForSchedule(s))
-                    if (endMs < earliestTime) {
-                        earliestTime = endMs
-                        earliestLabel = "Bunyi ${s.formattedEndTime()} (${s.name})"
-                    }
+                    consider(
+                        nextTriggerMillis(nowMillis, s.endHour, s.endMinute, endDaysForSchedule(s)),
+                        "Bunyi ${s.formattedEndTime()} (${s.name})"
+                    )
                 }
                 ScheduleActionType.SILENT_ONLY -> {
-                    val startMs = nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek)
-                    if (startMs < earliestTime) {
-                        earliestTime = startMs
-                        earliestLabel = "${s.silentTarget.labelId} ${s.formattedStartTime()} (${s.name})"
-                    }
+                    consider(
+                        nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek),
+                        "${s.silentTarget.labelId} ${s.formattedStartTime()} (${s.name})"
+                    )
                 }
                 ScheduleActionType.SOUND_ONLY -> {
-                    val startMs = nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek)
-                    if (startMs < earliestTime) {
-                        earliestTime = startMs
-                        earliestLabel = "Bunyi ${s.formattedStartTime()} (${s.name})"
-                    }
+                    consider(
+                        nextTriggerMillis(nowMillis, s.startHour, s.startMinute, s.daysOfWeek),
+                        "Bunyi ${s.formattedStartTime()} (${s.name})"
+                    )
                 }
             }
         }

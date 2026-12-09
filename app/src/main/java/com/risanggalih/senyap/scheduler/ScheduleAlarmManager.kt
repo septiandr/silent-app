@@ -20,6 +20,7 @@ object ScheduleAlarmManager {
     const val EXTRA_RESTORE_VOLUME = "extra_restore_volume"
 
     private const val QUICK_TIMER_REQ_CODE = 999_001
+    private val ALARM_SLOTS = listOf("_START", "_BREAK_START", "_BREAK_END", "_END")
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
@@ -63,7 +64,7 @@ object ScheduleAlarmManager {
                 setExactOrFallback(
                     context = context,
                     triggerAtMillis = startTrigger,
-                    requestCode = requestCodeFor(schedule.id, isEnd = false),
+                    requestCode = requestCodeFor(schedule.id, "_START"),
                     intent = buildIntent(
                         context = context,
                         scheduleId = schedule.id,
@@ -72,6 +73,46 @@ object ScheduleAlarmManager {
                         restoreVolume = schedule.restoreVolumePercent
                     )
                 )
+
+                if (schedule.hasBreak) {
+                    val breakStartTrigger = ScheduleTimeCalculator.nextTriggerMillis(
+                        nowMillis = now,
+                        hour = schedule.breakStartHour,
+                        minute = schedule.breakStartMinute,
+                        daysOfWeek = schedule.daysOfWeek
+                    )
+                    setExactOrFallback(
+                        context = context,
+                        triggerAtMillis = breakStartTrigger,
+                        requestCode = requestCodeFor(schedule.id, "_BREAK_START"),
+                        intent = buildIntent(
+                            context = context,
+                            scheduleId = schedule.id,
+                            target = RingerTarget.NORMAL,
+                            isEndEvent = false,
+                            restoreVolume = schedule.restoreVolumePercent
+                        )
+                    )
+
+                    val breakEndTrigger = ScheduleTimeCalculator.nextTriggerMillis(
+                        nowMillis = now,
+                        hour = schedule.breakEndHour,
+                        minute = schedule.breakEndMinute,
+                        daysOfWeek = schedule.daysOfWeek
+                    )
+                    setExactOrFallback(
+                        context = context,
+                        triggerAtMillis = breakEndTrigger,
+                        requestCode = requestCodeFor(schedule.id, "_BREAK_END"),
+                        intent = buildIntent(
+                            context = context,
+                            scheduleId = schedule.id,
+                            target = schedule.silentTarget,
+                            isEndEvent = false,
+                            restoreVolume = schedule.restoreVolumePercent
+                        )
+                    )
+                }
 
                 val endTrigger = ScheduleTimeCalculator.nextTriggerMillis(
                     nowMillis = now,
@@ -82,7 +123,7 @@ object ScheduleAlarmManager {
                 setExactOrFallback(
                     context = context,
                     triggerAtMillis = endTrigger,
-                    requestCode = requestCodeFor(schedule.id, isEnd = true),
+                    requestCode = requestCodeFor(schedule.id, "_END"),
                     intent = buildIntent(
                         context = context,
                         scheduleId = schedule.id,
@@ -103,7 +144,7 @@ object ScheduleAlarmManager {
                 setExactOrFallback(
                     context = context,
                     triggerAtMillis = startTrigger,
-                    requestCode = requestCodeFor(schedule.id, isEnd = false),
+                    requestCode = requestCodeFor(schedule.id, "_START"),
                     intent = buildIntent(
                         context = context,
                         scheduleId = schedule.id,
@@ -124,7 +165,7 @@ object ScheduleAlarmManager {
                 setExactOrFallback(
                     context = context,
                     triggerAtMillis = startTrigger,
-                    requestCode = requestCodeFor(schedule.id, isEnd = false),
+                    requestCode = requestCodeFor(schedule.id, "_START"),
                     intent = buildIntent(
                         context = context,
                         scheduleId = schedule.id,
@@ -139,10 +180,10 @@ object ScheduleAlarmManager {
 
     fun cancelScheduleAlarms(context: Context, scheduleId: String) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        listOf(false, true).forEach { isEnd ->
+        ALARM_SLOTS.forEach { slot ->
             val pi = PendingIntent.getBroadcast(
                 context,
-                requestCodeFor(scheduleId, isEnd),
+                requestCodeFor(scheduleId, slot),
                 Intent(context, ScheduleAlarmReceiver::class.java),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
@@ -216,7 +257,7 @@ object ScheduleAlarmManager {
         }
     }
 
-    private fun requestCodeFor(scheduleId: String, isEnd: Boolean): Int {
-        return (scheduleId + if (isEnd) "_END" else "_START").hashCode()
+    private fun requestCodeFor(scheduleId: String, slot: String): Int {
+        return (scheduleId + slot).hashCode()
     }
 }

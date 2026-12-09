@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -69,6 +71,16 @@ fun ScheduleEditorSheet(
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val weekdays = remember {
+        setOf(
+            Calendar.MONDAY,
+            Calendar.TUESDAY,
+            Calendar.WEDNESDAY,
+            Calendar.THURSDAY,
+            Calendar.FRIDAY
+        )
+    }
+
     var name by remember { mutableStateOf(initialSchedule?.name ?: "") }
     var actionType by remember {
         mutableStateOf(initialSchedule?.actionType ?: ScheduleActionType.RANGE_SILENT_TO_SOUND)
@@ -76,25 +88,21 @@ fun ScheduleEditorSheet(
     var silentTarget by remember {
         mutableStateOf(initialSchedule?.silentTarget ?: RingerTarget.SILENT)
     }
-    var startHour by remember { mutableIntStateOf(initialSchedule?.startHour ?: 22) }
+    var startHour by remember { mutableIntStateOf(initialSchedule?.startHour ?: 8) }
     var startMinute by remember { mutableIntStateOf(initialSchedule?.startMinute ?: 0) }
-    var endHour by remember { mutableIntStateOf(initialSchedule?.endHour ?: 6) }
+    var endHour by remember { mutableIntStateOf(initialSchedule?.endHour ?: 17) }
     var endMinute by remember { mutableIntStateOf(initialSchedule?.endMinute ?: 0) }
+    var hasBreak by remember { mutableStateOf(initialSchedule?.hasBreak ?: false) }
+    var breakStartHour by remember { mutableIntStateOf(initialSchedule?.breakStartHour ?: 12) }
+    var breakStartMinute by remember { mutableIntStateOf(initialSchedule?.breakStartMinute ?: 0) }
+    var breakEndHour by remember { mutableIntStateOf(initialSchedule?.breakEndHour ?: 13) }
+    var breakEndMinute by remember { mutableIntStateOf(initialSchedule?.breakEndMinute ?: 0) }
+    var skipHolidays by remember { mutableStateOf(initialSchedule?.skipHolidays ?: true) }
     var selectedDays by remember {
-        mutableStateOf(
-            initialSchedule?.daysOfWeek ?: setOf(
-                Calendar.MONDAY,
-                Calendar.TUESDAY,
-                Calendar.WEDNESDAY,
-                Calendar.THURSDAY,
-                Calendar.FRIDAY,
-                Calendar.SATURDAY,
-                Calendar.SUNDAY
-            )
-        )
+        mutableStateOf(initialSchedule?.daysOfWeek ?: weekdays)
     }
 
-    val quickNames = listOf("Tidur Malam", "Rapat", "Ibadah", "Belajar", "Kerja")
+    val quickNames = listOf("Jam Kerja Kantor", "Tidur Malam", "Rapat", "Ibadah", "Belajar")
     val dayItems = listOf(
         Calendar.MONDAY to "Sen",
         Calendar.TUESDAY to "Sel",
@@ -142,7 +150,7 @@ fun ScheduleEditorSheet(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Nama Jadwal", fontSize = 12.sp) },
-                placeholder = { Text("Misal: Tidur Malam") },
+                placeholder = { Text("Misal: Jam Kerja Kantor") },
                 singleLine = true,
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -171,7 +179,26 @@ fun ScheduleEditorSheet(
                                 BorderStroke(1.dp, if (selected) SignalVermilion else Hairline),
                                 RoundedCornerShape(6.dp)
                             )
-                            .clickable { name = preset }
+                            .clickable {
+                                name = preset
+                                if (preset == "Jam Kerja Kantor" && initialSchedule == null) {
+                                    actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND
+                                    startHour = 8; startMinute = 0
+                                    endHour = 17; endMinute = 0
+                                    hasBreak = true
+                                    breakStartHour = 12; breakStartMinute = 0
+                                    breakEndHour = 13; breakEndMinute = 0
+                                    skipHolidays = true
+                                    selectedDays = weekdays
+                                } else if (preset == "Tidur Malam" && initialSchedule == null) {
+                                    actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND
+                                    startHour = 22; startMinute = 0
+                                    endHour = 6; endMinute = 0
+                                    hasBreak = false
+                                    skipHolidays = false
+                                    selectedDays = dayItems.map { it.first }.toSet()
+                                }
+                            }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
@@ -275,7 +302,7 @@ fun ScheduleEditorSheet(
 
                 if (actionType == ScheduleActionType.RANGE_SILENT_TO_SOUND) {
                     TimeBlockButton(
-                        label = "KEMBALI BUNYI",
+                        label = "PULANG / BUNYI",
                         hour = endHour,
                         minute = endMinute,
                         labelColor = SemanticSound,
@@ -293,6 +320,87 @@ fun ScheduleEditorSheet(
                             ).show()
                         }
                     )
+                }
+            }
+
+            if (actionType == ScheduleActionType.RANGE_SILENT_TO_SOUND) {
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Jam Istirahat (Otomatis Bunyi)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = "HP berdering saat istirahat, lalu silent lagi saat masuk",
+                            fontSize = 11.sp,
+                            color = InkSecondary
+                        )
+                    }
+                    Switch(
+                        checked = hasBreak,
+                        onCheckedChange = { hasBreak = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = SignalVermilion,
+                            uncheckedThumbColor = InkSecondary,
+                            uncheckedTrackColor = CanvasObsidian,
+                            uncheckedBorderColor = HairlineStrong
+                        )
+                    )
+                }
+
+                if (hasBreak) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        TimeBlockButton(
+                            label = "MULAI ISTIRAHAT",
+                            hour = breakStartHour,
+                            minute = breakStartMinute,
+                            labelColor = SemanticSound,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                TimePickerDialog(
+                                    context,
+                                    { _, h, m ->
+                                        breakStartHour = h
+                                        breakStartMinute = m
+                                    },
+                                    breakStartHour,
+                                    breakStartMinute,
+                                    true
+                                ).show()
+                            }
+                        )
+                        TimeBlockButton(
+                            label = "MASUK LAGI (SILENT)",
+                            hour = breakEndHour,
+                            minute = breakEndMinute,
+                            labelColor = SignalVermilion,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                TimePickerDialog(
+                                    context,
+                                    { _, h, m ->
+                                        breakEndHour = h
+                                        breakEndMinute = m
+                                    },
+                                    breakEndHour,
+                                    breakEndMinute,
+                                    true
+                                ).show()
+                            }
+                        )
+                    }
                 }
             }
 
@@ -337,6 +445,38 @@ fun ScheduleEditorSheet(
                         }
                     }
                 }
+
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Tetap Bunyi saat Tanggal Merah",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = "Otomatis lewati silent pada hari libur nasional & cuti",
+                            fontSize = 11.sp,
+                            color = InkSecondary
+                        )
+                    }
+                    Switch(
+                        checked = skipHolidays,
+                        onCheckedChange = { skipHolidays = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = SignalVermilion,
+                            uncheckedThumbColor = InkSecondary,
+                            uncheckedTrackColor = CanvasObsidian,
+                            uncheckedBorderColor = HairlineStrong
+                        )
+                    )
+                }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -355,9 +495,15 @@ fun ScheduleEditorSheet(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Setiap hari",
+                        text = "Sen–Jum",
                         fontSize = 12.sp,
                         color = SignalVermilion,
+                        modifier = Modifier.clickable { selectedDays = weekdays }
+                    )
+                    Text(
+                        text = "Setiap hari",
+                        fontSize = 12.sp,
+                        color = InkSecondary,
                         modifier = Modifier.clickable {
                             selectedDays = dayItems.map { it.first }.toSet()
                         }
@@ -425,7 +571,7 @@ fun ScheduleEditorSheet(
                     onClick = {
                         val finalName = name.trim().ifEmpty {
                             when (actionType) {
-                                ScheduleActionType.RANGE_SILENT_TO_SOUND -> "Jadwal Silent"
+                                ScheduleActionType.RANGE_SILENT_TO_SOUND -> "Jadwal Kantor"
                                 ScheduleActionType.SILENT_ONLY -> "Silent Terjadwal"
                                 ScheduleActionType.SOUND_ONLY -> "Bunyi Terjadwal"
                             }
@@ -440,6 +586,12 @@ fun ScheduleEditorSheet(
                                 startMinute = startMinute,
                                 endHour = endHour,
                                 endMinute = endMinute,
+                                hasBreak = actionType == ScheduleActionType.RANGE_SILENT_TO_SOUND && hasBreak,
+                                breakStartHour = breakStartHour,
+                                breakStartMinute = breakStartMinute,
+                                breakEndHour = breakEndHour,
+                                breakEndMinute = breakEndMinute,
+                                skipHolidays = actionType != ScheduleActionType.SOUND_ONLY && skipHolidays,
                                 daysOfWeek = selectedDays,
                                 enabled = initialSchedule?.enabled ?: true
                             )
@@ -485,13 +637,13 @@ private fun TimeBlockButton(
             text = label,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.1.sp,
+            letterSpacing = 1.0.sp,
             color = labelColor
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = String.format("%02d:%02d", hour, minute),
-            fontSize = 26.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = InkPrimary,
             style = TextStyle(fontFeatureSettings = "tnum")

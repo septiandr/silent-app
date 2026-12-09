@@ -54,6 +54,21 @@ class ScheduleRepository(context: Context) {
         return updated
     }
 
+    fun getCustomOffDays(): Set<String> {
+        return prefs.getStringSet(KEY_CUSTOM_OFF_DAYS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun toggleCustomOffDay(dateKey: String): Set<String> {
+        val current = getCustomOffDays().toMutableSet()
+        if (current.contains(dateKey)) {
+            current.remove(dateKey)
+        } else {
+            current.add(dateKey)
+        }
+        prefs.edit().putStringSet(KEY_CUSTOM_OFF_DAYS, current).apply()
+        return current
+    }
+
     fun getSavedNormalVolume(): Int = prefs.getInt(KEY_SAVED_VOLUME, -1)
 
     fun saveNormalVolume(volume: Int) {
@@ -74,16 +89,33 @@ class ScheduleRepository(context: Context) {
 
     private fun ensureStarterPresets() {
         if (prefs.getBoolean(KEY_STARTERS_CREATED, false)) return
-        val allDays = setOf(
+        val weekdays = setOf(
             Calendar.MONDAY,
             Calendar.TUESDAY,
             Calendar.WEDNESDAY,
             Calendar.THURSDAY,
-            Calendar.FRIDAY,
-            Calendar.SATURDAY,
-            Calendar.SUNDAY
+            Calendar.FRIDAY
         )
+        val allDays = weekdays + setOf(Calendar.SATURDAY, Calendar.SUNDAY)
         val starters = listOf(
+            SilentSchedule(
+                id = "preset_office",
+                name = "Jam Kerja Kantor",
+                actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND,
+                silentTarget = RingerTarget.SILENT,
+                startHour = 8,
+                startMinute = 0,
+                endHour = 17,
+                endMinute = 0,
+                hasBreak = true,
+                breakStartHour = 12,
+                breakStartMinute = 0,
+                breakEndHour = 13,
+                breakEndMinute = 0,
+                skipHolidays = true,
+                daysOfWeek = weekdays,
+                enabled = false
+            ),
             SilentSchedule(
                 id = "preset_sleep",
                 name = "Tidur Malam",
@@ -94,18 +126,6 @@ class ScheduleRepository(context: Context) {
                 endHour = 6,
                 endMinute = 0,
                 daysOfWeek = allDays,
-                enabled = false
-            ),
-            SilentSchedule(
-                id = "preset_friday_prayer",
-                name = "Sholat Jumat",
-                actionType = ScheduleActionType.RANGE_SILENT_TO_SOUND,
-                silentTarget = RingerTarget.SILENT,
-                startHour = 11,
-                startMinute = 45,
-                endHour = 13,
-                endMinute = 0,
-                daysOfWeek = setOf(Calendar.FRIDAY),
                 enabled = false
             )
         )
@@ -119,6 +139,7 @@ class ScheduleRepository(context: Context) {
         private const val PREFS_NAME = "senyap_prefs"
         private const val KEY_SCHEDULES = "schedules_json"
         private const val KEY_STARTERS_CREATED = "starters_created"
+        private const val KEY_CUSTOM_OFF_DAYS = "custom_off_days"
         private const val KEY_SAVED_VOLUME = "saved_normal_volume"
         private const val KEY_QUICK_TIMER_END = "quick_timer_end_millis"
     }
